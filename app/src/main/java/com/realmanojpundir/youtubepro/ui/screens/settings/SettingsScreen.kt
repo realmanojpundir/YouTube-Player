@@ -200,7 +200,7 @@ private fun SettingsContent(
                                 showDeveloperDialog = false
                                 val intent = Intent(
                                     Intent.ACTION_VIEW,
-                                    "https://github.com/realmanojpundir/YouTube-Player#readme".toUri()
+                                    "https://github.com/realmanojpundir".toUri()
                                 )
                                 context.startActivity(intent)
                             }
