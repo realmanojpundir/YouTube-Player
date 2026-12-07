@@ -639,9 +639,16 @@ class MainActivity : AppCompatActivity() {
             intent.removeExtra("OPEN_PLAYER")
         }
 
-        val data: Uri = intent.data ?: return
-        if (intent.action != Intent.ACTION_VIEW) return
-        val url = data.toString()
+        val url = when {
+            intent.action == Intent.ACTION_SEND && intent.type == "text/plain" -> {
+                intent.getStringExtra(Intent.EXTRA_TEXT)
+            }
+            intent.action == Intent.ACTION_VIEW -> {
+                intent.data?.toString()
+            }
+            else -> intent.data?.toString() ?: intent.getStringExtra(Intent.EXTRA_TEXT)
+        } ?: return
+
         val videoId = com.realmanojpundir.youtubepro.utils.VideoUtils.extractVideoId(url)
         val playlistId = com.realmanojpundir.youtubepro.utils.VideoUtils.extractPlaylistId(url)
         when {
@@ -652,7 +659,8 @@ class MainActivity : AppCompatActivity() {
                 navController.navigate(Destination.Channel(url)) { launchSingleTop = true }
             }
             url.contains("/results?search_query=") || url.contains("/results?q=") -> {
-                val query = data.getQueryParameter("search_query") ?: data.getQueryParameter("q")
+                val data = intent.data
+                val query = data?.getQueryParameter("search_query") ?: data?.getQueryParameter("q")
                 if (!query.isNullOrBlank()) navController.navigate(Destination.Search(query)) { launchSingleTop = true }
             }
             videoId.isNotBlank() -> playerViewModel.loadVideo(VideoItem(id = videoId, title = "Loading...", thumbnailUrl = "", uploaderName = "", uploaderUrl = null, viewCount = 0, uploadDate = null, duration = 0, isShort = false))

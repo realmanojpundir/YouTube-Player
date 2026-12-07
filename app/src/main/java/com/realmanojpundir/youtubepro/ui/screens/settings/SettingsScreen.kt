@@ -189,8 +189,40 @@ private fun SettingsContent(
     if (showDeveloperDialog) {
         AlertDialog(
             onDismissRequest = { showDeveloperDialog = false },
-            title = { Text(stringResource(R.string.about_developer)) },
-            text = { Text(stringResource(R.string.developed_by)) },
+            title = { Text(stringResource(R.string.about_developer), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.developed_by))
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                showDeveloperDialog = false
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    "https://github.com/realmanojpundir/YouTube-Player#readme".toUri()
+                                )
+                                context.startActivity(intent)
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.more),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { showDeveloperDialog = false }) {
                     Text(stringResource(R.string.ok))
@@ -331,7 +363,14 @@ private fun SettingsContent(
                         title = stringResource(R.string.settings_app_version),
                         subtitle = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                         icon = Icons.Default.Info,
-                        onClick = null
+                        onClick = {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                "https://github.com/realmanojpundir/YouTube-Player/releases".toUri()
+                            )
+                            context.startActivity(intent)
+                        },
+                        trailingIcon = Icons.AutoMirrored.Filled.OpenInNew
                     )
                 }
             }

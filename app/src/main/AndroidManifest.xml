@@ -68,6 +68,13 @@
                 <data android:scheme="https" />
                 <data android:host="youtu.be" />
             </intent-filter>
+
+            <!-- Share Sheet (Open shared YouTube links in YouTube Pro) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <service
