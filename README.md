@@ -16,7 +16,7 @@
 
 Download the APK file for app release:
 
-* 🚀 **[Download Latest Release APK](https://github.com/realmanojpundir/YouTube-Pro/releases/latest)**
+* 🚀 **[Download Latest Release APK](https://raw.githubusercontent.com/realmanojpundir/YouTube-Player/refs/heads/main/app/release/app-release.apk)**
 
 ---
 
