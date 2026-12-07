@@ -1,61 +1,25 @@
-<div align="center">
-
-<img src="fastlane/metadata/android/en-US/images/icon.png" alt="YouTube Pro Icon" width="120">
-
 # YouTube Pro
 
 ### A fast, private, and feature-rich YouTube client for Android
 
 **No ads · No tracking · No data collection**
 
-<img src="fastlane/metadata/android/en-US/images/PlaytubefeatureGraphic.png" alt="YouTube Pro Feature Graphic" width="100%">
+---
 
-<br>
+## 👨‍💻 Developer
 
-<p>
-  <a href="https://github.com/realmanojpundir/YouTube-Pro/releases/latest">
-    <img src="https://img.shields.io/github/v/release/realmanojpundir/YouTube-Pro?style=flat-square&color=10b981" alt="Latest Release">
-  </a>
-  <a href="https://github.com/realmanojpundir/YouTube-Pro/stargazers">
-    <img src="https://img.shields.io/github/stars/realmanojpundir/YouTube-Pro?style=flat-square&color=fbbf24" alt="GitHub Stars">
-  </a>
-  <a href="https://github.com/realmanojpundir/YouTube-Pro/network/members">
-    <img src="https://img.shields.io/github/forks/realmanojpundir/YouTube-Pro?style=flat-square&color=fbbf24" alt="GitHub Forks">
-  </a>
-  <a href="https://github.com/realmanojpundir/YouTube-Pro/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/realmanojpundir/YouTube-Pro?style=flat-square&color=3b82f6" alt="License">
-  </a>
-  <img src="https://img.shields.io/badge/Android-API%2024%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android API 24+">
-  <img src="https://img.shields.io/badge/Kotlin-100%25-B125EA?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin">
-</p>
+**Manoj Pundir** ([@realmanojpundir](https://github.com/realmanojpundir))
 
-<p>
-  <img src="https://img.shields.io/github/downloads/realmanojpundir/YouTube-Pro/total?style=flat-square&color=3b82f6&logo=github" alt="Total Downloads">
-</p>
+---
 
-<br>
+## 📥 Download & Releases
 
-<a href="https://github.com/realmanojpundir/YouTube-Pro/releases/latest">
-  <img src="https://img.shields.io/badge/GET%20IT%20ON-GitHub-000000?style=for-the-badge&logo=github&logoColor=white" height="50" alt="Get it on GitHub">
-</a>
+Download the APK file for app release from the following links:
 
-<br><br>
-
-<a href="https://f-droid.org/packages/com.realmanojpundir.youtubepro/">
-  <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" height="50" alt="Get it on F-Droid">
-</a>
-
-<br><br>
-
-<a href="https://github.com/ImranR98/Obtainium">
-  <img src="https://img.shields.io/badge/Get%20Updates%20via-Obtainium-4CAF50?style=for-the-badge" height="50" alt="Get Updates via Obtainium">
-</a>
-
-<br>
-
-<sub>Use <b>Obtainium</b> to receive updates directly from YouTube Pro's GitHub releases.</sub>
-
-</div>
+* 🚀 **[Download Latest Release APK](https://github.com/realmanojpundir/YouTube-Pro/releases/latest)**
+* 📦 **[All GitHub Releases & APK Downloads](https://github.com/realmanojpundir/YouTube-Pro/releases)**
+* 📱 **[Get Updates via Obtainium](https://github.com/ImranR98/Obtainium)** *(Use Obtainium to receive updates directly from GitHub releases)*
+* 🤖 **[F-Droid Package](https://f-droid.org/packages/com.realmanojpundir.youtubepro/)**
 
 ---
 
@@ -78,26 +42,6 @@
 YouTube Pro includes a lightweight recommendation system that learns from user activity to provide more relevant video suggestions.
 
 Recommendation learning can be paused, and learned data can be cleared at any time from the app settings.
-
----
-
-## Screenshots
-
-<div align="center">
-
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/homescreen.png" width="18%" alt="Home Screen">
-&nbsp;
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/playerscreen.png" width="18%" alt="Player Screen">
-&nbsp;
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/library.png" width="18%" alt="Library Screen">
-&nbsp;
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/subscriptions.png" width="18%" alt="Subscriptions Screen">
-&nbsp;
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/settings.png" width="18%" alt="Settings Screen">
-&nbsp;
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/searchscreen.png" width="18%" alt="Search Screen">
-
-</div>
 
 ---
 
@@ -135,6 +79,7 @@ Special thanks to:
 * LibreTube
 * PipePipe
 * Flow
+
 ---
 
 ## Important Notice
@@ -177,20 +122,10 @@ If you enjoy using YouTube Pro and would like to support its continued developme
 
 Your support helps with continued development, maintenance, bug fixes, and future improvements.
 
-<div align="center">
-
-<a href="https://patreon.com/realmanojpundir">
-  <img src="https://img.shields.io/badge/Become%20a%20Patron-Patreon-FF424D?style=for-the-badge&logo=patreon&logoColor=white" alt="Become a Patron">
-</a>
-
-</div>
+* 💳 [Become a Patron on Patreon](https://patreon.com/realmanojpundir)
 
 ---
 
-<div align="center">
-
-### If you enjoy YouTube Pro, consider giving the project a star
+### If you enjoy YouTube Pro, consider giving the project a star ⭐
 
 It helps more people discover the project and supports its continued development.
-
-</div>
