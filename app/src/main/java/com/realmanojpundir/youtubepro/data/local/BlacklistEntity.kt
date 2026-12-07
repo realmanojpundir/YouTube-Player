@@ -1,0 +1,22 @@
+﻿/*
+ * PlayTube Project Original (2026)
+ * realmanojpundir-hub (GitHub.com/realmanojpundir-hub)
+ * Licenced Under GPL-3.0+
+*/
+package com.realmanojpundir.youtubepro.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "blacklist")
+data class BlacklistEntity(
+    @PrimaryKey
+    val id: String, // Video or Channel ID
+    val type: BlacklistType,
+    val timestamp: Long = System.currentTimeMillis()
+)
+
+enum class BlacklistType {
+    VIDEO,
+    CHANNEL
+}
