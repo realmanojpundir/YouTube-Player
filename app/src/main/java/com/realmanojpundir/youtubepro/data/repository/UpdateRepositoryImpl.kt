@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
+import io.ktor.client.request.headers
+
 @Singleton
 class UpdateRepositoryImpl @Inject constructor(
     private val client: HttpClient
@@ -30,10 +32,18 @@ class UpdateRepositoryImpl @Inject constructor(
     override suspend fun checkForUpdates() {
         try {
             val release: GitHubRelease = try {
-                client.get("https://api.github.com/repos/realmanojpundir/YouTube-Player/releases/latest").body()
+                client.get("https://api.github.com/repos/realmanojpundir/YouTube-Player/releases/latest") {
+                    headers {
+                        append("Cache-Control", "no-cache")
+                    }
+                }.body()
             } catch (e: Exception) {
                 PTLog.w("UpdateRepository", "Failed to fetch from YouTube-Player, trying YouTube-Pro", e)
-                client.get("https://api.github.com/repos/realmanojpundir/YouTube-Pro/releases/latest").body()
+                client.get("https://api.github.com/repos/realmanojpundir/YouTube-Pro/releases/latest") {
+                    headers {
+                        append("Cache-Control", "no-cache")
+                    }
+                }.body()
             }
 
             val latestVersion = release.tagName.removePrefix("v")
