@@ -9,6 +9,7 @@ import com.realmanojpundir.youtubepro.BuildConfig
 import com.realmanojpundir.youtubepro.data.network.GitHubRelease
 import com.realmanojpundir.youtubepro.domain.repository.UpdateInfo
 import com.realmanojpundir.youtubepro.domain.repository.UpdateRepository
+import com.realmanojpundir.youtubepro.utils.PTLog
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -28,20 +29,32 @@ class UpdateRepositoryImpl @Inject constructor(
 
     override suspend fun checkForUpdates() {
         try {
-            val response: GitHubRelease = client.get("https://api.github.com/repos/realmanojpundir-hub/PlayTube/releases/latest").body()
-            val latestVersion = response.tagName.removePrefix("v")
+            val release: GitHubRelease = try {
+                client.get("https://api.github.com/repos/realmanojpundir/YouTube-Player/releases/latest").body()
+            } catch (e: Exception) {
+                PTLog.w("UpdateRepository", "Failed to fetch from YouTube-Player, trying YouTube-Pro", e)
+                client.get("https://api.github.com/repos/realmanojpundir/YouTube-Pro/releases/latest").body()
+            }
+
+            val latestVersion = release.tagName.removePrefix("v")
             val currentVersion = BuildConfig.VERSION_NAME
 
             val hasUpdate = isVersionNewer(currentVersion, latestVersion)
 
+            val apkAsset = release.assets.find { it.name.endsWith(".apk", ignoreCase = true) }
+            val apkDownloadUrl = apkAsset?.downloadUrl
+                ?: "https://raw.githubusercontent.com/realmanojpundir/YouTube-Player/refs/heads/main/app/release/app-release.apk"
+
             _updateInfo.value = UpdateInfo(
                 hasUpdate = hasUpdate,
                 latestVersion = latestVersion,
-                releaseNotes = response.body,
-                updateUrl = response.htmlUrl
+                releaseNotes = release.body,
+                updateUrl = release.htmlUrl,
+                apkDownloadUrl = apkDownloadUrl
             )
+            PTLog.d("UpdateRepository", "Check update complete. Current: $currentVersion, Latest: $latestVersion, HasUpdate: $hasUpdate")
         } catch (e: Exception) {
-            e.printStackTrace()
+            PTLog.e("UpdateRepository", "Failed to check for updates", e)
         }
     }
 

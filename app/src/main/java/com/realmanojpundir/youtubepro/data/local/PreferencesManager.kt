@@ -109,7 +109,7 @@ open class PreferencesManager @Inject constructor(@ApplicationContext context: C
                 throw exception
             }
         }.map { preferences ->
-            preferences[AUTO_UPDATE_ENABLED] ?: false
+            preferences[AUTO_UPDATE_ENABLED] ?: true
         }
 
     open val isDynamicColorEnabled: Flow<Boolean> = dataStore.data

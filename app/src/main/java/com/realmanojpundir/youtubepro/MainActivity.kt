@@ -108,6 +108,11 @@ class MainActivity : AppCompatActivity() {
 
     private val pendingDeepLink = MutableStateFlow<Intent?>(null)
 
+    override fun onResume() {
+        super.onResume()
+        updateViewModel.checkAndInstallPendingApk(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -199,6 +204,19 @@ class MainActivity : AppCompatActivity() {
                 appThemeColor = mainViewModel.appThemeColor.collectAsStateWithLifecycle().value,
                 isOledTheme = isOled
             ) {
+                val updateInfo by updateViewModel.updateInfo.collectAsStateWithLifecycle()
+                val downloadState by updateViewModel.downloadState.collectAsStateWithLifecycle()
+                val isDialogDismissed by updateViewModel.isDialogDismissed.collectAsStateWithLifecycle()
+
+                if (updateInfo.hasUpdate && !isDialogDismissed) {
+                    com.realmanojpundir.youtubepro.ui.components.main.AppUpdateDialog(
+                        updateInfo = updateInfo,
+                        downloadState = downloadState,
+                        updateViewModel = updateViewModel,
+                        onDismiss = { updateViewModel.dismissUpdateDialog() }
+                    )
+                }
+
                 val navController = rememberNavController()
                 val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
 
