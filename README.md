@@ -14,12 +14,32 @@
 
 ## 📥 Download & Releases
 
-Download the APK file for app release from the following links:
+Download the APK file for app release:
 
 * 🚀 **[Download Latest Release APK](https://github.com/realmanojpundir/YouTube-Pro/releases/latest)**
-* 📦 **[All GitHub Releases & APK Downloads](https://github.com/realmanojpundir/YouTube-Pro/releases)**
-* 📱 **[Get Updates via Obtainium](https://github.com/ImranR98/Obtainium)** *(Use Obtainium to receive updates directly from GitHub releases)*
-* 🤖 **[F-Droid Package](https://f-droid.org/packages/com.realmanojpundir.youtubepro/)**
+
+---
+
+## 🚀 Latest Updates
+
+### Playback & Audio
+* **Audio-Only Mode:** Stream or play media in background without loading video streams.
+* **Advanced Playback Controls:** Volume Boost, A-B Repeat loop, and interactive Video Chapters sheet.
+* **Playback Enhancements:** Fixed audio track selection and playback mode switching issues.
+
+### Downloads & Subtitles
+* **Faster & Reliable MP4/MP3 Downloads:** Parallel chunked downloading for **MP4 video** and **MP3/M4A audio** files with higher speed and resilience.
+* **Offline Subtitles:** Support for downloading subtitles for offline viewing with WebVTT sanitization.
+
+### UI, Customization & Content Control
+* **Category Chips:** Filter the home feed by Trending, Music, Gaming, News, and more.
+* **Content Blocking:** Block specific videos and channels directly from the home screen.
+* **PlayTube Engine Insights:** View statistics learned by the recommendation engine in Settings.
+* **Visual Improvements:** Redesigned bottom navigation bar, new theme colors, and Repeat Mode controls in landscape mode.
+
+### Localization & Performance
+* **Multi-language Support:** Added Russian language support and language-independent import worker.
+* **Performance:** General under-the-hood stability improvements and bug fixes.
 
 ---
 
@@ -28,10 +48,10 @@ Download the APK file for app release from the following links:
 * **Fluid Glass UI:** A modern, dynamic, and smooth full-screen browsing experience.
 * **Background Playback:** Continue listening with full media controls.
 * **Picture-in-Picture:** Watch videos while using other apps.
+* **MP4 Video & MP3 Audio Downloads:** Download high-quality videos in **MP4** format and audio in **MP3 / M4A** formats for offline listening.
 * **Comments and Replies:** Browse comments and view replies.
 * **Multi-language Subtitles:** Watch content with subtitle support.
 * **Incognito Mode:** Browse without affecting personalized recommendations.
-* **High-Quality Downloads:** Download supported content in high quality.
 * **Gesture Controls:** Control brightness, volume, and playback with gestures.
 * **Orientation Controls:** Easily switch between portrait and landscape modes.
 * **Subscription Management:** Subscribe to and manage channels without a Google account.
@@ -113,16 +133,6 @@ This includes:
 * Clearly documenting significant changes made to the original code.
 
 For the complete license terms, see the [LICENSE](LICENSE) file.
-
----
-
-## Support YouTube Pro
-
-If you enjoy using YouTube Pro and would like to support its continued development, consider becoming a patron.
-
-Your support helps with continued development, maintenance, bug fixes, and future improvements.
-
-* 💳 [Become a Patron on Patreon](https://patreon.com/realmanojpundir)
 
 ---
 
