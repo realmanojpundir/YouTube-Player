@@ -95,7 +95,20 @@ import androidx.core.net.toUri
 import com.realmanojpundir.youtubepro.BuildConfig
 import com.realmanojpundir.youtubepro.ui.components.GlassSurface
 import com.realmanojpundir.youtubepro.ui.components.LanguageSelectionSheet
+import com.realmanojpundir.youtubepro.ui.components.SingleChoiceSelectionDialog
+import com.realmanojpundir.youtubepro.ui.components.Custom15BandEqualizerSheet
 import com.realmanojpundir.youtubepro.ui.screens.library.GlobalGlassAlpha
+
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
 
 @Composable
 fun SettingsScreen(
@@ -110,6 +123,15 @@ fun SettingsScreen(
     val isPipEnabled by viewModel.isPipEnabled.collectAsStateWithLifecycle()
     val isBackgroundPlayEnabled by viewModel.isBackgroundPlayEnabled.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+    val equalizerPreset by viewModel.equalizerPreset.collectAsStateWithLifecycle()
+    val effectPreset by viewModel.effectPreset.collectAsStateWithLifecycle()
+    val trendingPreset by viewModel.trendingPreset.collectAsStateWithLifecycle()
+    val customEqBands by viewModel.customEqBands.collectAsStateWithLifecycle()
+    val preampGain by viewModel.preampGain.collectAsStateWithLifecycle()
+    val isMonoAudioEnabled by viewModel.isMonoAudioEnabled.collectAsStateWithLifecycle()
+    val stereoBalance by viewModel.stereoBalance.collectAsStateWithLifecycle()
+    val isLoudnessNormalizerEnabled by viewModel.isLoudnessNormalizerEnabled.collectAsStateWithLifecycle()
+    val isVocalEnhancerEnabled by viewModel.isVocalEnhancerEnabled.collectAsStateWithLifecycle()
     val availableLocales = viewModel.availableLocales
 
     SettingsContent(
@@ -117,11 +139,29 @@ fun SettingsScreen(
         isPipEnabled = isPipEnabled,
         isBackgroundPlayEnabled = isBackgroundPlayEnabled,
         appLanguage = appLanguage,
+        equalizerPreset = equalizerPreset,
+        effectPreset = effectPreset,
+        trendingPreset = trendingPreset,
+        customEqBands = customEqBands,
+        preampGain = preampGain,
+        isMonoAudioEnabled = isMonoAudioEnabled,
+        stereoBalance = stereoBalance,
+        isLoudnessNormalizerEnabled = isLoudnessNormalizerEnabled,
+        isVocalEnhancerEnabled = isVocalEnhancerEnabled,
         availableLocales = availableLocales,
         onSetSearchHistoryPaused = viewModel::setSearchHistoryPaused,
         onSetPipEnabled = viewModel::setPipEnabled,
         onSetBackgroundPlayEnabled = viewModel::setBackgroundPlayEnabled,
         onSetAppLanguage = viewModel::setAppLanguage,
+        onSetEqualizerPreset = viewModel::setEqualizerPreset,
+        onSetEffectPreset = viewModel::setEffectPreset,
+        onSetTrendingPreset = viewModel::setTrendingPreset,
+        onSetCustomEqBands = viewModel::setCustomEqBands,
+        onSetPreampGain = viewModel::setPreampGain,
+        onSetMonoAudioEnabled = viewModel::setMonoAudioEnabled,
+        onSetStereoBalance = viewModel::setStereoBalance,
+        onSetLoudnessNormalizerEnabled = viewModel::setLoudnessNormalizerEnabled,
+        onSetVocalEnhancerEnabled = viewModel::setVocalEnhancerEnabled,
         onClearAllDownloads = viewModel::clearAllDownloads,
         onViewHistory = onViewHistory,
         onDataManagement = onDataManagement,
@@ -138,11 +178,29 @@ private fun SettingsContent(
     isPipEnabled: Boolean,
     isBackgroundPlayEnabled: Boolean,
     appLanguage: String?,
+    equalizerPreset: String,
+    effectPreset: String,
+    trendingPreset: String,
+    customEqBands: List<Float>,
+    preampGain: Float,
+    isMonoAudioEnabled: Boolean,
+    stereoBalance: Float,
+    isLoudnessNormalizerEnabled: Boolean,
+    isVocalEnhancerEnabled: Boolean,
     availableLocales: List<java.util.Locale>,
     onSetSearchHistoryPaused: (Boolean) -> Unit,
     onSetPipEnabled: (Boolean) -> Unit,
     onSetBackgroundPlayEnabled: (Boolean) -> Unit,
     onSetAppLanguage: (String?) -> Unit,
+    onSetEqualizerPreset: (String) -> Unit,
+    onSetEffectPreset: (String) -> Unit,
+    onSetTrendingPreset: (String) -> Unit,
+    onSetCustomEqBands: (List<Float>) -> Unit,
+    onSetPreampGain: (Float) -> Unit,
+    onSetMonoAudioEnabled: (Boolean) -> Unit,
+    onSetStereoBalance: (Float) -> Unit,
+    onSetLoudnessNormalizerEnabled: (Boolean) -> Unit,
+    onSetVocalEnhancerEnabled: (Boolean) -> Unit,
     onClearAllDownloads: () -> Unit,
     onViewHistory: () -> Unit,
     onDataManagement: () -> Unit,
@@ -152,6 +210,11 @@ private fun SettingsContent(
 ) {
     var showClearDownloadsDialog by remember { mutableStateOf(false) }
     var showDeveloperDialog by remember { mutableStateOf(false) }
+
+    var showEqualizerDialog by remember { mutableStateOf(false) }
+    var showEffectsDialog by remember { mutableStateOf(false) }
+    var showTrendingDialog by remember { mutableStateOf(false) }
+    var showCustomEqSheet by remember { mutableStateOf(false) }
 
     var showLanguageSheet by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -228,6 +291,53 @@ private fun SettingsContent(
                     Text(stringResource(R.string.ok))
                 }
             }
+        )
+    }
+
+    if (showEqualizerDialog) {
+        SingleChoiceSelectionDialog(
+            title = stringResource(R.string.select_equalizer_preset),
+            options = listOf("Normal", "Classical", "Pop", "Rock", "Jazz", "Hip-Hop", "Bass Boost", "Treble Boost", "Vocal Boost", "Folk", "Custom"),
+            selectedOption = equalizerPreset,
+            onDismiss = { showEqualizerDialog = false },
+            onSelect = { selected ->
+                onSetEqualizerPreset(selected)
+                if (selected == "Custom") {
+                    showCustomEqSheet = true
+                }
+            }
+        )
+    }
+
+    if (showCustomEqSheet) {
+        Custom15BandEqualizerSheet(
+            bands = customEqBands,
+            onDismiss = { showCustomEqSheet = false },
+            onBandsChange = onSetCustomEqBands,
+            onChangePresetClick = {
+                showCustomEqSheet = false
+                showEqualizerDialog = true
+            }
+        )
+    }
+
+    if (showEffectsDialog) {
+        SingleChoiceSelectionDialog(
+            title = stringResource(R.string.select_effects_preset),
+            options = listOf("None", "Room", "Tile Room", "Studio", "Concert Hall", "Cathedral", "Stadium", "Tunnel"),
+            selectedOption = effectPreset,
+            onDismiss = { showEffectsDialog = false },
+            onSelect = onSetEffectPreset
+        )
+    }
+
+    if (showTrendingDialog) {
+        SingleChoiceSelectionDialog(
+            title = stringResource(R.string.select_trending_preset),
+            options = listOf("Normal", "Slowed + Reverb", "Nightcore", "Lo-Fi", "8D Audio"),
+            selectedOption = trendingPreset,
+            onDismiss = { showTrendingDialog = false },
+            onSelect = onSetTrendingPreset
         )
     }
 
@@ -332,6 +442,59 @@ private fun SettingsContent(
                         } ?: stringResource(R.string.system_default),
                         icon = Icons.Default.Language,
                         onClick = { showLanguageSheet = true }
+                    )
+                }
+            }
+
+            // Audio Settings Category
+            item {
+                SettingsGroup(title = stringResource(R.string.audio_settings)) {
+                    SettingsItem(
+                        title = stringResource(R.string.equalizer_presets),
+                        subtitle = equalizerPreset,
+                        icon = Icons.Default.GraphicEq,
+                        onClick = { showEqualizerDialog = true },
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsItem(
+                        title = stringResource(R.string.effects_presets),
+                        subtitle = effectPreset,
+                        icon = Icons.Default.Headphones,
+                        onClick = { showEffectsDialog = true },
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsItem(
+                        title = stringResource(R.string.trending_presets),
+                        subtitle = trendingPreset,
+                        icon = Icons.Default.MusicNote,
+                        onClick = { showTrendingDialog = true },
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitchItem(
+                        title = "Loudness Normalizer (AGC)",
+                        subtitle = "Automatically balances quiet and loud videos",
+                        icon = Icons.AutoMirrored.Filled.VolumeUp,
+                        checked = isLoudnessNormalizerEnabled,
+                        onCheckedChange = onSetLoudnessNormalizerEnabled
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitchItem(
+                        title = "Voice / Dialogue Enhancer",
+                        subtitle = "Isolates human voices for extra vocal clarity",
+                        icon = Icons.Default.Mic,
+                        checked = isVocalEnhancerEnabled,
+                        onCheckedChange = onSetVocalEnhancerEnabled
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitchItem(
+                        title = "Mono Audio",
+                        subtitle = "Combines stereo channels for single earbud listening",
+                        icon = Icons.Default.Headphones,
+                        checked = isMonoAudioEnabled,
+                        onCheckedChange = onSetMonoAudioEnabled
                     )
                 }
             }

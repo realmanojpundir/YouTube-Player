@@ -46,6 +46,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var preferencesManager: PreferencesManager
     @Inject lateinit var queueManager: QueueManager
     @Inject lateinit var playbackManager: com.realmanojpundir.youtubepro.ui.screens.player.PlaybackManager
+    @Inject lateinit var audioEffectManager: com.realmanojpundir.youtubepro.utils.AudioEffectManager
     
     private var mediaSession: MediaSession? = null
     private val serviceJob = SupervisorJob()

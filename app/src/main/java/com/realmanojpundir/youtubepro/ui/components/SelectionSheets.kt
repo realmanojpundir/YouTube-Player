@@ -6,6 +6,10 @@
 package com.realmanojpundir.youtubepro.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -801,5 +805,149 @@ private fun StreamListItem(stream: StreamItem, onDownload: (StreamItem) -> Unit)
             }
         },
         modifier = Modifier.clickable { onDownload(stream) }
+    )
+}
+
+@Composable
+fun SingleChoiceSelectionDialog(
+    title: String,
+    options: List<String>,
+    selectedOption: String,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(modifier = Modifier.selectableGroup()) {
+                options.forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .selectable(
+                                selected = (option == selectedOption),
+                                onClick = {
+                                    onSelect(option)
+                                    onDismiss()
+                                },
+                                role = androidx.compose.ui.semantics.Role.RadioButton
+                            )
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = (option == selectedOption),
+                            onClick = null
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = option,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (option == selectedOption) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+fun Custom15BandEqualizerSheet(
+    bands: List<Float>,
+    onDismiss: () -> Unit,
+    onBandsChange: (List<Float>) -> Unit,
+    onChangePresetClick: (() -> Unit)? = null
+) {
+    val frequencies = listOf(
+        "31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz",
+        "750 Hz", "1 kHz", "1.5 kHz", "2 kHz", "3 kHz",
+        "4 kHz", "6 kHz", "8 kHz", "12 kHz", "16 kHz"
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("15-Band Equalizer", fontWeight = FontWeight.Bold)
+                Row {
+                    if (onChangePresetClick != null) {
+                        TextButton(onClick = onChangePresetClick) {
+                            Text("Presets")
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            onBandsChange(List(15) { 0f })
+                        }
+                    ) {
+                        Text("Reset")
+                    }
+                }
+            }
+        },
+        text = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(380.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(15) { index ->
+                    val freq = frequencies.getOrElse(index) { "${index + 1}" }
+                    val currentVal = bands.getOrElse(index) { 0f }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = freq,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.width(58.dp)
+                        )
+                        Slider(
+                            value = currentVal,
+                            onValueChange = { newVal ->
+                                val updated = bands.toMutableList()
+                                if (index < updated.size) {
+                                    updated[index] = kotlin.math.round(newVal * 10f) / 10f
+                                } else {
+                                    while (updated.size <= index) updated.add(0f)
+                                    updated[index] = kotlin.math.round(newVal * 10f) / 10f
+                                }
+                                onBandsChange(updated)
+                            },
+                            valueRange = -12f..12f,
+                            modifier = Modifier.weight(1f)
+                        )
+                        val roundedVal = kotlin.math.round(currentVal * 10f) / 10f
+                        Text(
+                            text = "${if (roundedVal > 0) "+" else ""}${roundedVal} dB",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.width(52.dp),
+                            color = if (roundedVal != 0f) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.ok))
+            }
+        }
     )
 }

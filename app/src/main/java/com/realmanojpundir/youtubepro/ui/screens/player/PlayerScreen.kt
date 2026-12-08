@@ -91,7 +91,11 @@ import com.realmanojpundir.youtubepro.ui.components.ABLoopSelectionSheet
 import com.realmanojpundir.youtubepro.ui.components.ChapterSelectionSheet
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewTimeline
+import com.realmanojpundir.youtubepro.ui.components.SingleChoiceSelectionDialog
+import com.realmanojpundir.youtubepro.ui.components.Custom15BandEqualizerSheet
 import com.realmanojpundir.youtubepro.ui.components.DownloadDialogState
 import com.realmanojpundir.youtubepro.domain.model.StreamItem
 import com.realmanojpundir.youtubepro.domain.model.VideoItem
@@ -174,6 +178,10 @@ fun PlayerScreen(
     val chapters by viewModel.chapters.collectAsStateWithLifecycle()
     val playbackPitch by viewModel.playbackPitch.collectAsStateWithLifecycle()
     val volumeBoostLevel by viewModel.volumeBoostLevel.collectAsStateWithLifecycle()
+    val equalizerPreset by viewModel.equalizerPreset.collectAsStateWithLifecycle()
+    val effectPreset by viewModel.effectPreset.collectAsStateWithLifecycle()
+    val trendingPreset by viewModel.trendingPreset.collectAsStateWithLifecycle()
+    val customEqBands by viewModel.customEqBands.collectAsStateWithLifecycle()
     val isAudioOnlyMode by viewModel.isAudioOnlyMode.collectAsStateWithLifecycle()
     val abLoopState by viewModel.abLoopState.collectAsStateWithLifecycle()
     val showStatsForNerds by viewModel.showStatsForNerds.collectAsStateWithLifecycle()
@@ -271,6 +279,14 @@ fun PlayerScreen(
             onSetPlaybackPitch = viewModel::setPlaybackPitch,
             volumeBoostLevel = volumeBoostLevel,
             onSetVolumeBoostLevel = viewModel::setVolumeBoostLevel,
+            equalizerPreset = equalizerPreset,
+            effectPreset = effectPreset,
+            trendingPreset = trendingPreset,
+            customEqBands = customEqBands,
+            onSetEqualizerPreset = viewModel::setEqualizerPreset,
+            onSetEffectPreset = viewModel::setEffectPreset,
+            onSetTrendingPreset = viewModel::setTrendingPreset,
+            onSetCustomEqBands = viewModel::setCustomEqBands,
             isAudioOnlyMode = isAudioOnlyMode,
             onSetAudioOnlyMode = viewModel::setAudioOnlyMode,
             abLoopState = abLoopState,
@@ -376,6 +392,14 @@ private fun PlayerContent(
     onSetPlaybackPitch: (Float) -> Unit,
     volumeBoostLevel: com.realmanojpundir.youtubepro.utils.VolumeBoostLevel,
     onSetVolumeBoostLevel: (com.realmanojpundir.youtubepro.utils.VolumeBoostLevel) -> Unit,
+    equalizerPreset: String = "Normal",
+    effectPreset: String = "None",
+    trendingPreset: String = "Normal",
+    customEqBands: List<Float> = emptyList(),
+    onSetEqualizerPreset: (String) -> Unit = {},
+    onSetEffectPreset: (String) -> Unit = {},
+    onSetTrendingPreset: (String) -> Unit = {},
+    onSetCustomEqBands: (List<Float>) -> Unit = {},
     isAudioOnlyMode: Boolean,
     onSetAudioOnlyMode: (Boolean) -> Unit,
     abLoopState: ABLoopState,
@@ -414,6 +438,11 @@ private fun PlayerContent(
     var showABLoopSheet by remember { mutableStateOf(false) }
     var showChaptersSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var showAudioSettingsSheet by remember { mutableStateOf(false) }
+    var showEqualizerDialog by remember { mutableStateOf(false) }
+    var showEffectsDialog by remember { mutableStateOf(false) }
+    var showTrendingDialog by remember { mutableStateOf(false) }
+    var showCustomEqSheet by remember { mutableStateOf(false) }
     var showSleepTimerSheet by remember { mutableStateOf(false) }
     var showDescriptionSheet by remember { mutableStateOf(false) }
     var showCommentsSheet by remember { mutableStateOf(false) }
@@ -733,14 +762,12 @@ private fun PlayerContent(
                     }
                 )
                 ListItem(
-                    headlineContent = { Text("Volume Boost") },
-                    supportingContent = {
-                        Text(volumeBoostLevel.label)
-                    },
-                    leadingContent = { Icon(Icons.AutoMirrored.Filled.VolumeUp, null) },
+                    headlineContent = { Text(stringResource(R.string.audio_settings)) },
+                    supportingContent = { Text("$equalizerPreset • ${volumeBoostLevel.label}") },
+                    leadingContent = { Icon(Icons.Default.GraphicEq, null) },
                     modifier = Modifier.clickable {
                         showSettingsSheet = false
-                        showVolumeBoostSheet = true
+                        showAudioSettingsSheet = true
                     }
                 )
                 ListItem(
@@ -757,15 +784,6 @@ private fun PlayerContent(
                     modifier = Modifier.clickable {
                         showSettingsSheet = false
                         showABLoopSheet = true
-                    }
-                )
-                ListItem(
-                    headlineContent = { Text("Audio Pitch") },
-                    supportingContent = { Text(if (playbackPitch == 1f) "Normal" else "${playbackPitch}x") },
-                    leadingContent = { Icon(Icons.Default.MusicNote, null) },
-                    modifier = Modifier.clickable {
-                        showSettingsSheet = false
-                        showPitchSheet = true
                     }
                 )
                 ListItem(
@@ -799,6 +817,117 @@ private fun PlayerContent(
                 )
             }
         }
+    }
+
+    if (showAudioSettingsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showAudioSettingsSheet = false }
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 32.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.audio_settings),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
+                )
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.equalizer_presets)) },
+                    supportingContent = { Text(equalizerPreset) },
+                    leadingContent = { Icon(Icons.Default.GraphicEq, null) },
+                    modifier = Modifier.clickable {
+                        showAudioSettingsSheet = false
+                        showEqualizerDialog = true
+                    }
+                )
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.effects_presets)) },
+                    supportingContent = { Text(effectPreset) },
+                    leadingContent = { Icon(Icons.Default.Headphones, null) },
+                    modifier = Modifier.clickable {
+                        showAudioSettingsSheet = false
+                        showEffectsDialog = true
+                    }
+                )
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.trending_presets)) },
+                    supportingContent = { Text(trendingPreset) },
+                    leadingContent = { Icon(Icons.Default.MusicNote, null) },
+                    modifier = Modifier.clickable {
+                        showAudioSettingsSheet = false
+                        showTrendingDialog = true
+                    }
+                )
+                ListItem(
+                    headlineContent = { Text("Volume Boost") },
+                    supportingContent = { Text(volumeBoostLevel.label) },
+                    leadingContent = { Icon(Icons.AutoMirrored.Filled.VolumeUp, null) },
+                    modifier = Modifier.clickable {
+                        showAudioSettingsSheet = false
+                        showVolumeBoostSheet = true
+                    }
+                )
+                ListItem(
+                    headlineContent = { Text("Audio Pitch") },
+                    supportingContent = { Text(if (playbackPitch == 1f) "Normal" else "${playbackPitch}x") },
+                    leadingContent = { Icon(Icons.Default.Tune, null) },
+                    modifier = Modifier.clickable {
+                        showAudioSettingsSheet = false
+                        showPitchSheet = true
+                    }
+                )
+            }
+        }
+    }
+
+    if (showEqualizerDialog) {
+        SingleChoiceSelectionDialog(
+            title = stringResource(R.string.select_equalizer_preset),
+            options = listOf("Normal", "Classical", "Pop", "Rock", "Jazz", "Hip-Hop", "Bass Boost", "Treble Boost", "Vocal Boost", "Folk", "Custom"),
+            selectedOption = equalizerPreset,
+            onDismiss = { showEqualizerDialog = false },
+            onSelect = { selected ->
+                onSetEqualizerPreset(selected)
+                if (selected == "Custom") {
+                    showCustomEqSheet = true
+                }
+            }
+        )
+    }
+
+    if (showEffectsDialog) {
+        SingleChoiceSelectionDialog(
+            title = stringResource(R.string.select_effects_preset),
+            options = listOf("None", "Room", "Tile Room", "Studio", "Concert Hall", "Cathedral", "Stadium", "Tunnel"),
+            selectedOption = effectPreset,
+            onDismiss = { showEffectsDialog = false },
+            onSelect = onSetEffectPreset
+        )
+    }
+
+    if (showTrendingDialog) {
+        SingleChoiceSelectionDialog(
+            title = stringResource(R.string.select_trending_preset),
+            options = listOf("Normal", "Slowed + Reverb", "Nightcore", "Lo-Fi", "8D Audio"),
+            selectedOption = trendingPreset,
+            onDismiss = { showTrendingDialog = false },
+            onSelect = onSetTrendingPreset
+        )
+    }
+
+    if (showCustomEqSheet) {
+        Custom15BandEqualizerSheet(
+            bands = customEqBands,
+            onDismiss = { showCustomEqSheet = false },
+            onBandsChange = onSetCustomEqBands,
+            onChangePresetClick = {
+                showCustomEqSheet = false
+                showEqualizerDialog = true
+            }
+        )
     }
 
     if (showSleepTimerSheet) {

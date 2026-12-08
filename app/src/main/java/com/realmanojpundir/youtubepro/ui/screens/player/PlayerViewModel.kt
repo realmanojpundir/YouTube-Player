@@ -156,6 +156,33 @@ class PlayerViewModel @Inject constructor(
     val isPlayerGesturesEnabled: StateFlow<Boolean> = preferencesManager.isPlayerGesturesEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    val equalizerPreset: StateFlow<String> = preferencesManager.equalizerPreset
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Normal")
+
+    val effectPreset: StateFlow<String> = preferencesManager.effectPreset
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "None")
+
+    val trendingPreset: StateFlow<String> = preferencesManager.trendingPreset
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Normal")
+
+    val customEqBands: StateFlow<List<Float>> = preferencesManager.customEqBands
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), List(15) { 0f })
+
+    val preampGain: StateFlow<Float> = preferencesManager.preampGain
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0f)
+
+    val isMonoAudioEnabled: StateFlow<Boolean> = preferencesManager.isMonoAudioEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val stereoBalance: StateFlow<Float> = preferencesManager.stereoBalance
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0f)
+
+    val isLoudnessNormalizerEnabled: StateFlow<Boolean> = preferencesManager.isLoudnessNormalizerEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val isVocalEnhancerEnabled: StateFlow<Boolean> = preferencesManager.isVocalEnhancerEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     val chapters: StateFlow<List<VideoChapter>> = uiState.map { state ->
         if (state is PlayerUiState.Success) {
             VideoChapterParser.parseChapters(state.bundle.description)
@@ -976,6 +1003,42 @@ class PlayerViewModel @Inject constructor(
     }
     fun setVolumeBoostLevel(level: VolumeBoostLevel) {
         playbackManager.setVolumeBoostLevel(level)
+    }
+
+    fun setEqualizerPreset(preset: String) {
+        viewModelScope.launch { preferencesManager.setEqualizerPreset(preset) }
+    }
+
+    fun setEffectPreset(preset: String) {
+        viewModelScope.launch { preferencesManager.setEffectPreset(preset) }
+    }
+
+    fun setTrendingPreset(preset: String) {
+        viewModelScope.launch { preferencesManager.setTrendingPreset(preset) }
+    }
+
+    fun setCustomEqBands(bands: List<Float>) {
+        viewModelScope.launch { preferencesManager.setCustomEqBands(bands) }
+    }
+
+    fun setPreampGain(gain: Float) {
+        viewModelScope.launch { preferencesManager.setPreampGain(gain) }
+    }
+
+    fun setMonoAudioEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setMonoAudioEnabled(enabled) }
+    }
+
+    fun setStereoBalance(balance: Float) {
+        viewModelScope.launch { preferencesManager.setStereoBalance(balance) }
+    }
+
+    fun setLoudnessNormalizerEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setLoudnessNormalizerEnabled(enabled) }
+    }
+
+    fun setVocalEnhancerEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setVocalEnhancerEnabled(enabled) }
     }
     fun setAudioOnlyMode(enabled: Boolean) {
         playbackManager.setAudioOnlyMode(enabled)
