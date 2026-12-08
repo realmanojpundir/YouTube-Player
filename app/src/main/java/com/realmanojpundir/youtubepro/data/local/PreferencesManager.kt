@@ -128,6 +128,89 @@ open class PreferencesManager @Inject constructor(@ApplicationContext context: C
             preferences[BLOCK_AI_CONTENT_ENABLED] ?: true
         }
 
+    open val equalizerPreset: Flow<String> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            preferences[EQUALIZER_PRESET] ?: "Normal"
+        }
+
+    open val effectPreset: Flow<String> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            preferences[EFFECT_PRESET] ?: "None"
+        }
+
+    open val trendingPreset: Flow<String> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            preferences[TRENDING_PRESET] ?: "Normal"
+        }
+
+    open val customEqBands: Flow<List<Float>> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            val raw = preferences[CUSTOM_EQ_BANDS] ?: "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"
+            raw.split(",").mapNotNull { it.toFloatOrNull() }.let { list ->
+                if (list.size == 15) list else List(15) { 0f }
+            }
+        }
+
+    open val preampGain: Flow<Float> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            preferences[PREAMP_GAIN] ?: 0f
+        }
+
+    open val isMonoAudioEnabled: Flow<Boolean> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            preferences[MONO_AUDIO_ENABLED] ?: false
+        }
+
+    open val stereoBalance: Flow<Float> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            preferences[STEREO_BALANCE] ?: 0f
+        }
+
+    open val isLoudnessNormalizerEnabled: Flow<Boolean> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            preferences[LOUDNESS_NORMALIZER_ENABLED] ?: false
+        }
+
+    open val isVocalEnhancerEnabled: Flow<Boolean> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            preferences[VOCAL_ENHANCER_ENABLED] ?: false
+        }
+
+    open val savedCustomEqProfilesJson: Flow<String> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }.map { preferences ->
+            preferences[SAVED_CUSTOM_EQ_PROFILES] ?: "{}"
+        }
+
     open val appThemeColor: Flow<String> = dataStore.data
         .catch { exception ->
             if (exception is IOException) emit(emptyPreferences())
@@ -422,6 +505,66 @@ open class PreferencesManager @Inject constructor(@ApplicationContext context: C
         }
     }
 
+    suspend fun setEqualizerPreset(preset: String) {
+        dataStore.edit { preferences ->
+            preferences[EQUALIZER_PRESET] = preset
+        }
+    }
+
+    suspend fun setEffectPreset(preset: String) {
+        dataStore.edit { preferences ->
+            preferences[EFFECT_PRESET] = preset
+        }
+    }
+
+    suspend fun setTrendingPreset(preset: String) {
+        dataStore.edit { preferences ->
+            preferences[TRENDING_PRESET] = preset
+        }
+    }
+
+    suspend fun setCustomEqBands(bands: List<Float>) {
+        dataStore.edit { preferences ->
+            preferences[CUSTOM_EQ_BANDS] = bands.joinToString(",")
+        }
+    }
+
+    suspend fun setPreampGain(gain: Float) {
+        dataStore.edit { preferences ->
+            preferences[PREAMP_GAIN] = gain
+        }
+    }
+
+    suspend fun setMonoAudioEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[MONO_AUDIO_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setStereoBalance(balance: Float) {
+        dataStore.edit { preferences ->
+            preferences[STEREO_BALANCE] = balance
+        }
+    }
+
+    suspend fun setLoudnessNormalizerEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[LOUDNESS_NORMALIZER_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setVocalEnhancerEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[VOCAL_ENHANCER_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setSavedCustomEqProfilesJson(json: String) {
+        dataStore.edit { preferences ->
+            preferences[SAVED_CUSTOM_EQ_PROFILES] = json
+        }
+    }
+
     companion object {
         val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
         val SEARCH_HISTORY_PAUSED = booleanPreferencesKey("search_history_paused")
@@ -433,6 +576,16 @@ open class PreferencesManager @Inject constructor(@ApplicationContext context: C
         val AUTO_UPDATE_ENABLED = booleanPreferencesKey("auto_update_enabled")
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
         val BLOCK_AI_CONTENT_ENABLED = booleanPreferencesKey("block_ai_content_enabled")
+        val EQUALIZER_PRESET = stringPreferencesKey("equalizer_preset")
+        val EFFECT_PRESET = stringPreferencesKey("effect_preset")
+        val TRENDING_PRESET = stringPreferencesKey("trending_preset")
+        val CUSTOM_EQ_BANDS = stringPreferencesKey("custom_eq_bands")
+        val PREAMP_GAIN = floatPreferencesKey("preamp_gain")
+        val MONO_AUDIO_ENABLED = booleanPreferencesKey("mono_audio_enabled")
+        val STEREO_BALANCE = floatPreferencesKey("stereo_balance")
+        val LOUDNESS_NORMALIZER_ENABLED = booleanPreferencesKey("loudness_normalizer_enabled")
+        val VOCAL_ENHANCER_ENABLED = booleanPreferencesKey("vocal_enhancer_enabled")
+        val SAVED_CUSTOM_EQ_PROFILES = stringPreferencesKey("saved_custom_eq_profiles")
         val APP_THEME_COLOR = stringPreferencesKey("app_theme_color")
         val APP_THEME_MODE = stringPreferencesKey("app_theme_mode")
         val RECOMMENDATIONS_PAUSED = booleanPreferencesKey("recommendations_paused")
