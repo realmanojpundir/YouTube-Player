@@ -22,6 +22,21 @@ Download the APK file for app release:
 
 ## 🚀 Latest Updates
 
+### 🎚️ Advanced Audio DSP & 15-Band Equalizer
+* **Custom 15-Band Equalizer:** Live frequency sliders (-12 dB to +12 dB) from 31 Hz to 16 kHz with precision millibel (mB) DSP interpolation and a one-tap Reset button.
+* **Equalizer Presets:** 10 built-in audio presets (*Normal, Classical, Pop, Rock, Jazz, Hip-Hop, Bass Boost, Treble Boost, Vocal Boost, Folk*) plus Custom 15-band EQ.
+* **Environmental Reverb & 3D Spatializer:** Hardware-driven Environmental Reverb (*Room, Tile Room, Studio, Concert Hall, Cathedral, Stadium, Tunnel*) combined with 3D Spatial Virtualizer.
+* **Trending Audio Presets:** One-tap audio transformations including *Slowed + Reverb*, *Nightcore*, *Lo-Fi*, and *8D Audio*.
+* **Loudness Normalizer (AGC):** Automatic gain control to balance volume levels across quiet and loud videos.
+* **Voice / Dialogue Enhancer:** Speech clarity filter isolating vocal frequencies for clear dialogue in podcasts and videos.
+* **Mono Audio:** Combine stereo channels into a single mono stream for single-earbud listening.
+* **Unified Player & Settings Audio Menu:** Access all audio settings and presets seamlessly from both the main Settings screen and the Video Player controls.
+
+### 🔗 Deep Links & Share Sheet Integration
+* **Open YouTube Links:** Tap any YouTube link (`youtube.com`, `youtu.be`, `shorts/`, `playlist?list=`) in WhatsApp, Browser, or other apps to open directly in YouTube Pro.
+* **Share Sheet Target:** Share YouTube video links from any app via the Android Share sheet (`ACTION_SEND`) to play instantly in YouTube Pro.
+* **Direct Developer & Release Links:** Direct access to GitHub Profile ([@realmanojpundir](https://github.com/realmanojpundir)) and Release pages in Settings.
+
 ### Playback & Audio
 * **Audio-Only Mode:** Stream or play media in background without loading video streams.
 * **Advanced Playback Controls:** Volume Boost, A-B Repeat loop, and interactive Video Chapters sheet.
@@ -45,6 +60,9 @@ Download the APK file for app release:
 
 ## Features
 
+* **15-Band Equalizer & Audio DSP:** Custom 15-band equalizer, Environmental Reverb, 3D Surround, Loudness Normalizer, and Voice Enhancer.
+* **Trending Audio Transformations:** Slowed + Reverb, Nightcore, Lo-Fi, and 8D Audio modes.
+* **Deep Links & Share Integration:** Open YouTube links directly or share videos from other apps to play in YouTube Pro.
 * **Fluid Glass UI:** A modern, dynamic, and smooth full-screen browsing experience.
 * **Background Playback:** Continue listening with full media controls.
 * **Picture-in-Picture:** Watch videos while using other apps.
@@ -77,6 +95,8 @@ Recommendation learning can be paused, and learned data can be cleared at any ti
 | **UI**                   | Jetpack Compose    | Modern declarative Android UI                  |
 |                          | Material Design 3  | Modern components and dynamic theming          |
 |                          | Compose Animations | Smooth transitions and UI animations           |
+| **Audio & DSP**          | Android AudioFX    | Equalizer, EnvironmentalReverb, LoudnessEnhancer |
+|                          | Media3 Audio DSP   | Real-time pitch, speed, and audio processing   |
 | **Storage**              | Room Database      | Local storage for user metadata                |
 |                          | Jetpack DataStore  | User preferences and application settings      |
 | **Media and Networking** | AndroidX Media3    | Video and audio playback                       |
