@@ -39,19 +39,30 @@ class YouTubeHttpDataSource(
     private var inputStream: InputStream? = null
     private var opened = false
     private var bytesRemaining = 0L
+    private var currentPosition = 0L
     private val requestCounter = AtomicInteger(1)
 
     override fun open(dataSpec: DataSpec): Long {
         this.dataSpec = dataSpec
-        var targetUrl = dataSpec.uri.toString()
+        this.currentPosition = dataSpec.position
 
-        // Append request sequence number (&rn=) for googlevideo CDN stream requests to avoid throttling
+        val specLength = openChunk(dataSpec.position, dataSpec.length)
+        if (!opened) {
+            opened = true
+            transferStarted(dataSpec)
+        }
+        return specLength
+    }
+
+    private fun openChunk(position: Long, length: Long): Long {
+        var targetUrl = dataSpec?.uri?.toString() ?: ""
+
         if (targetUrl.contains("googlevideo.com") && !targetUrl.contains("&rn=")) {
             val count = requestCounter.getAndIncrement()
             targetUrl = if (targetUrl.contains("?")) "$targetUrl&rn=$count" else "$targetUrl?rn=$count"
         }
 
-        PTLog.d("YouTubeHttpDataSource", "Opening stream: $targetUrl")
+        PTLog.d("YouTubeHttpDataSource", "Opening stream chunk at pos $position: $targetUrl")
 
         val requestBuilder = Request.Builder()
             .url(targetUrl)
@@ -62,17 +73,13 @@ class YouTubeHttpDataSource(
             requestBuilder.header("Cookie", com.realmanojpundir.youtubepro.utils.Constants.YouTube.CONSENT_COOKIE)
         }
 
-        // Attach PoToken and VisitorData
         val visitorData = poTokenProvider.getVisitorData()
         if (visitorData.isNotBlank()) {
             requestBuilder.header("X-Goog-Visitor-Id", visitorData)
         }
 
-        // Handle Range Requests
-        val rangeHeader = buildRangeHeader(dataSpec.position, dataSpec.length)
-        if (rangeHeader != null) {
-            requestBuilder.header("Range", rangeHeader)
-        }
+        val rangeHeader = buildRangeHeader(position, length)
+        requestBuilder.header("Range", rangeHeader)
 
         val request = requestBuilder.build()
         try {
@@ -87,7 +94,7 @@ class YouTubeHttpDataSource(
                     callResponse.message,
                     null,
                     headers,
-                    dataSpec,
+                    dataSpec!!,
                     callResponse.body.bytes()
                 )
             }
@@ -95,18 +102,26 @@ class YouTubeHttpDataSource(
             clientGateTracker.recordSuccess("ANDROID")
             val body = callResponse.body
             inputStream = body.byteStream()
-            
+
+            val contentRange = callResponse.header("Content-Range")
+            var totalContentBytes = C.LENGTH_UNSET.toLong()
+            if (contentRange != null && contentRange.contains("/")) {
+                val totalStr = contentRange.substringAfter("/")
+                totalContentBytes = totalStr.toLongOrNull() ?: C.LENGTH_UNSET.toLong()
+            }
+
             val contentLength = body.contentLength()
-            bytesRemaining = if (callResponse.code == 206 && dataSpec.length != C.LENGTH_UNSET.toLong()) {
-                if (contentLength != -1L) contentLength.coerceAtMost(dataSpec.length) else dataSpec.length
+
+            bytesRemaining = if (length != C.LENGTH_UNSET.toLong()) {
+                length
+            } else if (totalContentBytes != C.LENGTH_UNSET.toLong()) {
+                (totalContentBytes - position).coerceAtLeast(0L)
             } else if (contentLength != -1L) {
                 contentLength
             } else {
                 C.LENGTH_UNSET.toLong()
             }
 
-            opened = true
-            transferStarted(dataSpec)
             return bytesRemaining
         } catch (e: Exception) {
             val type = if (e is HttpDataSource.HttpDataSourceException) e.type else HttpDataSource.HttpDataSourceException.TYPE_OPEN
@@ -114,15 +129,14 @@ class YouTubeHttpDataSource(
             throw HttpDataSource.HttpDataSourceException(
                 e.message ?: "Open failed",
                 e as? IOException ?: IOException(e),
-                dataSpec,
+                dataSpec!!,
                 PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
                 type
             )
         }
     }
 
-    private fun buildRangeHeader(position: Long, length: Long): String? {
-        if (position == 0L && length == C.LENGTH_UNSET.toLong()) return null
+    private fun buildRangeHeader(position: Long, length: Long): String {
         val end = if (length != C.LENGTH_UNSET.toLong()) (position + length - 1) else ""
         return "bytes=$position-$end"
     }
@@ -138,16 +152,27 @@ class YouTubeHttpDataSource(
         }.toInt()
 
         try {
-            val read = inputStream?.read(buffer, offset, bytesToRead) ?: -1
+            var read = inputStream?.read(buffer, offset, bytesToRead) ?: -1
+
+            // If current chunk ended prematurely (YouTube CDN chunking), transparently request the next chunk
+            if (read == -1 && (bytesRemaining > 0L || bytesRemaining == C.LENGTH_UNSET.toLong())) {
+                try {
+                    inputStream?.close()
+                    response?.close()
+                } catch (_: Exception) {}
+
+                val nextLength = if (dataSpec?.length != C.LENGTH_UNSET.toLong()) bytesRemaining else C.LENGTH_UNSET.toLong()
+                openChunk(currentPosition, nextLength)
+                read = inputStream?.read(buffer, offset, bytesToRead) ?: -1
+            }
+
             if (read == -1) {
-                if (bytesRemaining != C.LENGTH_UNSET.toLong() && bytesRemaining != 0L) {
-                    throw IOException("Unexpected end of stream")
-                }
                 return C.RESULT_END_OF_INPUT
             }
 
+            currentPosition += read
             if (bytesRemaining != C.LENGTH_UNSET.toLong()) {
-                bytesRemaining -= read
+                bytesRemaining = (bytesRemaining - read).coerceAtLeast(0L)
             }
             bytesTransferred(read)
             return read

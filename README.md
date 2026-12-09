@@ -1,6 +1,6 @@
 # YouTube Pro
 
-### A fast, private, and feature-rich YouTube client for Android
+### A fast, private, and feature-rich YouTube client for Android with Pro DJ Studio
 
 **No ads · No tracking · No data collection**
 
@@ -21,6 +21,27 @@ Download the APK file for app release:
 ---
 
 ## 🚀 Latest Updates
+
+### 🎧 YouTube DJ Studio & Dual-Deck Mixer
+* **Dual Virtual Decks:** Independent Deck 1 (Green Accent) and Deck 2 (Blue Accent) with interactive 360° rotating vinyl turntables.
+* **100% Real-Audio Sub-Bass Drum Kick Sync:** Android `Visualizer` DSP engine capturing real 20 Hz – 180 Hz sub-bass drum kick FFT frequencies directly from active hardware audio streams.
+* **Bass Boom Vinyl Jump:** Rotating vinyl jog wheels physically bounce & pulse (GPU scale transform) in exact millisecond sync with real sub-bass drum kicks and bass drops.
+* **Beat-Reactive Waveform Spectrum Bar:** 36-bar audio energy spectrum visualizer that flashes with intense accent light glow on real drum beat peaks without distorting track spectrum shape.
+* **Smart Auto-Crossfader Cut & Auto-Start:** 
+  * Sliding crossfader to 100% Deck 1 (`0.0`) automatically pauses Deck 2. Moving away from 100% Deck 1 automatically resumes Deck 2.
+  * Sliding crossfader to 100% Deck 2 (`1.0`) automatically pauses Deck 1. Moving away from 100% Deck 2 automatically resumes Deck 1.
+* **BPM Counter & 1-Tap "SYNC" Button:** Live track BPM counter (`128.0 BPM`) and illuminated `[ ⚡ SYNC ]` button on each deck to instantly match pitch/tempo between decks for beat-matched transitions.
+* **Dual-Filter (HPF / LPF) Sound Color FX Knob:** Sweepable channel sound filter knob (*Low-Pass Filter LPF* for muffled underground club bass vibe, *High-Pass Filter HPF* for crisp vocal air cut).
+* **Beat Jump Controls:** Instant `[⏮ -4B]` and `[+4B ⏭]` 4-beat jump buttons on each deck to skip intros or jump straight to the drop without losing rhythm alignment.
+* **Unified Presets & Sound FX Section:** Relocated FX Sampler into a clean 2-tab interface (`🎛️ Mixer` and `🎵 Presets & FX`).
+* **Built-in Asset Sound FX Pads:** Pre-loaded audio FX presets (*Gun Shot, AK Firing, Bass Test, Cock Shot, Explosion, Rifle Shot, Broken Glass, Broken Glass 1*).
+* **Custom Sound FX Pads Grid:** 4-per-row fixed-width grid layout for custom uploaded `.mp3` / `.wav` FX files with quick play and delete buttons.
+* **Real-Time FX Volume Slider:** Dedicated horizontal volume slider that dynamically controls live audio playback volume for active sound FX in real-time.
+* **Background Audio Pre-Caching & Offline Resilience:** Automatic background stream pre-resolving and 100% audio stream caching via `CacheWriter` + `SimpleCache`, ensuring 100% offline DJ play with zero buffering or network dropouts.
+* **Visual Download Status Indicator:** Yellow serial numbers (`1.`, `2.`, `3.`) blink smoothly while background downloading is active and turn solid Yellow when 100% cached on disk.
+* **Queue Touch Controls & Track Options Sheet:** Single tap on queue item card plays the track immediately; long press opens a context menu with **Play Now**, **Move Up ⬆️**, **Move Down ⬇️**, **Send to Deck 1 / Deck 2 🔀**, and **Delete 🗑️**.
+* **Screen Always On:** Keeps device screen awake constantly while DJ Studio is open to prevent screen dimming/timeout during live DJ sessions.
+* **Isolated Master Mute Scope:** Master mute toggle is strictly bounded to the Speaker Icon & Master text button so touching the LED VU meter or percentage label does not accidentally mute audio.
 
 ### 🎚️ Advanced Audio DSP & 15-Band Equalizer
 * **Custom 15-Band Equalizer:** Live frequency sliders (-12 dB to +12 dB) from 31 Hz to 16 kHz with precision millibel (mB) DSP interpolation and a one-tap Reset button.
@@ -52,14 +73,11 @@ Download the APK file for app release:
 * **PlayTube Engine Insights:** View statistics learned by the recommendation engine in Settings.
 * **Visual Improvements:** Redesigned bottom navigation bar, new theme colors, and Repeat Mode controls in landscape mode.
 
-### Localization & Performance
-* **Multi-language Support:** Added Russian language support and language-independent import worker.
-* **Performance:** General under-the-hood stability improvements and bug fixes.
-
 ---
 
 ## Features
 
+* **Pro YouTube DJ Studio:** Dual virtual turntables, BPM Sync, 4-beat Jump, Sound Color Filter (HPF/LPF), Auto-Crossfader Cut/Start, Sub-Bass Drum Jump & Waveform Glow, Sound FX Pads Grid, and 100% Offline Pre-Caching.
 * **15-Band Equalizer & Audio DSP:** Custom 15-band equalizer, Environmental Reverb, 3D Surround, Loudness Normalizer, and Voice Enhancer.
 * **Trending Audio Transformations:** Slowed + Reverb, Nightcore, Lo-Fi, and 8D Audio modes.
 * **Deep Links & Share Integration:** Open YouTube links directly or share videos from other apps to play in YouTube Pro.
@@ -71,7 +89,6 @@ Download the APK file for app release:
 * **Multi-language Subtitles:** Watch content with subtitle support.
 * **Incognito Mode:** Browse without affecting personalized recommendations.
 * **Gesture Controls:** Control brightness, volume, and playback with gestures.
-* **Orientation Controls:** Easily switch between portrait and landscape modes.
 * **Subscription Management:** Subscribe to and manage channels without a Google account.
 * **Privacy First:** No ads, tracking, or data collection.
 
@@ -95,8 +112,9 @@ Recommendation learning can be paused, and learned data can be cleared at any ti
 | **UI**                   | Jetpack Compose    | Modern declarative Android UI                  |
 |                          | Material Design 3  | Modern components and dynamic theming          |
 |                          | Compose Animations | Smooth transitions and UI animations           |
-| **Audio & DSP**          | Android AudioFX    | Equalizer, EnvironmentalReverb, LoudnessEnhancer |
+| **Audio & Pro DJ DSP**   | Android AudioFX    | Equalizer, EnvironmentalReverb, LoudnessEnhancer, Visualizer (FFT Sub-Bass Analysis) |
 |                          | Media3 Audio DSP   | Real-time pitch, speed, and audio processing   |
+|                          | SimpleCache & CacheWriter | 100% Offline background audio pre-caching |
 | **Storage**              | Room Database      | Local storage for user metadata                |
 |                          | Jetpack DataStore  | User preferences and application settings      |
 | **Media and Networking** | AndroidX Media3    | Video and audio playback                       |

@@ -565,6 +565,36 @@ open class PreferencesManager @Inject constructor(@ApplicationContext context: C
         }
     }
 
+    val djDisk1QueueJson: Flow<String?> = dataStore.data.map { preferences ->
+        preferences[DJ_DISK1_QUEUE_JSON]
+    }
+
+    val djDisk2QueueJson: Flow<String?> = dataStore.data.map { preferences ->
+        preferences[DJ_DISK2_QUEUE_JSON]
+    }
+
+    val djCustomFxJson: Flow<String?> = dataStore.data.map { preferences ->
+        preferences[DJ_CUSTOM_FX_JSON]
+    }
+
+    suspend fun setDjDisk1QueueJson(json: String) {
+        dataStore.edit { preferences ->
+            preferences[DJ_DISK1_QUEUE_JSON] = json
+        }
+    }
+
+    suspend fun setDjDisk2QueueJson(json: String) {
+        dataStore.edit { preferences ->
+            preferences[DJ_DISK2_QUEUE_JSON] = json
+        }
+    }
+
+    suspend fun setDjCustomFxJson(json: String) {
+        dataStore.edit { preferences ->
+            preferences[DJ_CUSTOM_FX_JSON] = json
+        }
+    }
+
     companion object {
         val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
         val SEARCH_HISTORY_PAUSED = booleanPreferencesKey("search_history_paused")
@@ -610,5 +640,9 @@ open class PreferencesManager @Inject constructor(@ApplicationContext context: C
         val PROXY_ENABLED = booleanPreferencesKey("proxy_enabled")
         val PROXY_HOST = stringPreferencesKey("proxy_host")
         val PROXY_PORT = intPreferencesKey("proxy_port")
+
+        val DJ_DISK1_QUEUE_JSON = stringPreferencesKey("dj_disk1_queue_json")
+        val DJ_DISK2_QUEUE_JSON = stringPreferencesKey("dj_disk2_queue_json")
+        val DJ_CUSTOM_FX_JSON = stringPreferencesKey("dj_custom_fx_json")
     }
 }

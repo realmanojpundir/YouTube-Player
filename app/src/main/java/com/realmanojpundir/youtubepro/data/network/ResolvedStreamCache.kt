@@ -24,24 +24,25 @@ class ResolvedStreamCache @Inject constructor() {
     private val DEFAULT_TTL_MS = 15 * 60 * 1000L // 15 minutes
 
     @Synchronized
-    fun get(videoId: String): StreamBundle? {
+    fun get(videoId: String, allowExpiredIfOffline: Boolean = true): StreamBundle? {
         if (videoId.isBlank()) return null
         val entry = cache.get(videoId) ?: return null
         val now = System.currentTimeMillis()
 
         // Check 1: Expiry based on TTL
-        if (now - entry.timestampMs > DEFAULT_TTL_MS) {
-            cache.remove(videoId)
-            PTLog.d("ResolvedStreamCache", "Expired stream cache hit for $videoId (TTL exceeded)")
-            return null
-        }
+        val isExpiredTtl = (now - entry.timestampMs > DEFAULT_TTL_MS)
 
         // Check 2: Expiry based on stream URL parameters (e.g., expire=1700000000)
         val sampleUrl = entry.bundle.videoStreams.firstOrNull()?.url
             ?: entry.bundle.audioStreams.firstOrNull()?.url
-        if (sampleUrl != null && isUrlExpired(sampleUrl)) {
+        val isExpiredUrl = sampleUrl != null && isUrlExpired(sampleUrl)
+
+        if (isExpiredTtl || isExpiredUrl) {
+            if (allowExpiredIfOffline) {
+                PTLog.d("ResolvedStreamCache", "Preserving stream cache hit for offline/DJ playback: $videoId")
+                return entry.bundle
+            }
             cache.remove(videoId)
-            PTLog.d("ResolvedStreamCache", "Expired stream URL cache hit for $videoId")
             return null
         }
 

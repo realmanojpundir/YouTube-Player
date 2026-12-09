@@ -54,7 +54,7 @@ class VideoRepositoryImpl @Inject constructor(
         if (forceRefresh) {
             resolvedStreamCache.evict(videoId)
         } else if (!isIncognito) {
-            resolvedStreamCache.get(videoId)?.let { 
+            resolvedStreamCache.get(videoId, allowExpiredIfOffline = true)?.let { 
                 return it 
             }
         }
@@ -116,6 +116,10 @@ class VideoRepositoryImpl @Inject constructor(
                     bundle
                 } catch (e: Exception) {
                     PTLog.e("VideoRepository", "Error fetching stream bundle for $videoId", e)
+                    resolvedStreamCache.get(videoId, allowExpiredIfOffline = true)?.let { fallbackBundle ->
+                        PTLog.w("VideoRepository", "Using offline cached stream bundle fallback for $videoId")
+                        return@withContext fallbackBundle
+                    }
                     throw e
                 }
             }
