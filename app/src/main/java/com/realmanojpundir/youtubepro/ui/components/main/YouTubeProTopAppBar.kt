@@ -117,6 +117,19 @@ fun YouTubeProTopAppBar(
                 }
             }
 
+            IconButton(onClick = {
+                navController.navigate(Destination.YouTubeDj) {
+                    launchSingleTop = true
+                }
+            }) {
+                Icon(
+                    imageVector = Icons.Default.GraphicEq,
+                    contentDescription = "YouTube DJ Studio",
+                    tint = if (currentRoute?.contains("YouTubeDj") == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
             val updateInfo by updateViewModel.updateInfo.collectAsStateWithLifecycle()
             val isAutoUpdateEnabled by updateViewModel.isAutoUpdateEnabled.collectAsStateWithLifecycle()
 

@@ -44,6 +44,7 @@ import com.realmanojpundir.youtubepro.ui.screens.settings.RecommendationSettings
 import com.realmanojpundir.youtubepro.ui.screens.subscriptions.SubscriptionsScreen
 import com.realmanojpundir.youtubepro.ui.screens.subscriptions.SubscriptionFeedScreen
 import com.realmanojpundir.youtubepro.ui.screens.subscriptions.SubscriptionsFeedViewModel
+import com.realmanojpundir.youtubepro.ui.screens.dj.YouTubeDjScreen
 
 import androidx.navigation.toRoute
 
@@ -243,6 +244,11 @@ fun NavGraph(
             DataManagementScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() }
+            )
+        }
+        composable<Destination.YouTubeDj> {
+            YouTubeDjScreen(
+                onBackClick = { navController.popBackStack() }
             )
         }
         composable<Destination.History> {

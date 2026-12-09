@@ -26,6 +26,7 @@ sealed interface Destination {
         is DataManagement -> "DataManagement"
         is AppearanceCustomization -> "AppearanceCustomization"
         is RecommendationSettings -> "RecommendationSettings"
+        is YouTubeDj -> "YouTubeDj"
     }
 
     @Serializable data object Home : Destination {
@@ -57,6 +58,7 @@ sealed interface Destination {
     @Serializable data object DataManagement : Destination
     @Serializable data object AppearanceCustomization : Destination
     @Serializable data object RecommendationSettings : Destination
+    @Serializable data object YouTubeDj : Destination
 }
 
 fun String?.toDestination(): Destination? {
@@ -80,6 +82,7 @@ fun String?.toDestination(): Destination? {
         route.contains("DataManagement") -> Destination.DataManagement
         route.contains("AppearanceCustomization") -> Destination.AppearanceCustomization
         route.contains("RecommendationSettings") -> Destination.RecommendationSettings
+        route.contains("YouTubeDj") -> Destination.YouTubeDj
         else -> null
     }
 }
