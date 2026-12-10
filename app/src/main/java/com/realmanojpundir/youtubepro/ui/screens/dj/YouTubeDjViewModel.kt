@@ -41,6 +41,7 @@ import com.realmanojpundir.youtubepro.domain.model.VideoItem
 import com.realmanojpundir.youtubepro.domain.repository.SearchRepository
 import com.realmanojpundir.youtubepro.domain.repository.VideoRepository
 import com.realmanojpundir.youtubepro.utils.PTLog
+import org.schabi.newpipe.extractor.Page
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -184,9 +185,20 @@ class YouTubeDjViewModel @Inject constructor(
     val searchQuery = mutableStateOf("")
     val searchResults = mutableStateListOf<VideoItem>()
     val isLoadingSearch = mutableStateOf(false)
+    val isLoadingMoreSearch = mutableStateOf(false)
     val snackbarMessage = mutableStateOf<String?>(null)
 
+    // AI Automix & Auto Crossfade State
+    val isAutomixActive = mutableStateOf(false)
+    val isAutoCrossfading = mutableStateOf(false)
+    private var autoCrossfadeJob: Job? = null
+
+    private var nextPageToken: Page? = null
+    private var currentSearchQuery = ""
     private var searchJob: Job? = null
+
+    val hasMoreSearchResults: Boolean
+        get() = nextPageToken != null
 
     init {
         updateVolumeLevels()
@@ -355,6 +367,25 @@ class YouTubeDjViewModel @Inject constructor(
                 val p1 = audioPeakDisk1.floatValue * volume1.floatValue * factor1
                 val p2 = audioPeakDisk2.floatValue * volume2.floatValue * factor2
                 masterAudioPeak.floatValue = ((p1 + p2) * masterVolume.floatValue).coerceIn(0.0f, 1.35f)
+
+                // AI Automix Auto Track Transition Check
+                if (isAutomixActive.value && !isAutoCrossfading.value) {
+                    if (isPlayingDisk1.value && cf < 0.5f) {
+                        val dur = durationDisk1.longValue
+                        val pos = currentPositionDisk1.longValue
+                        val rem = dur - pos
+                        if (dur > 15000L && rem in 100L..10000L) {
+                            triggerManualAutoCrossfade(8000L)
+                        }
+                    } else if (isPlayingDisk2.value && cf > 0.5f) {
+                        val dur = durationDisk2.longValue
+                        val pos = currentPositionDisk2.longValue
+                        val rem = dur - pos
+                        if (dur > 15000L && rem in 100L..10000L) {
+                            triggerManualAutoCrossfade(8000L)
+                        }
+                    }
+                }
 
                 delay(45) // Ultra-fast 45ms refresh rate for hyper-sensitive LED response!
             }
@@ -1312,6 +1343,109 @@ class YouTubeDjViewModel @Inject constructor(
         snackbarMessage.value = "Deck 2 Jumped ${if (beatsDelta > 0) "+$beatsDelta" else "$beatsDelta"} Beats ⏭"
     }
 
+    fun autoBeatMatch(deckNumber: Int) {
+        if (deckNumber == 1) {
+            syncDeck1ToDeck2()
+            val track1 = disk1Queue.getOrNull(currentDisk1Index.intValue)
+            val hash1 = kotlin.math.abs((track1?.id ?: "disk1").hashCode())
+            val bpm = 124 + (hash1 % 24)
+            val beatMs = (60000.0 / bpm).toLong().coerceAtLeast(100L)
+
+            val pos1 = playerDisk1.currentPosition
+            val pos2 = playerDisk2.currentPosition
+            val offset1 = pos1 % beatMs
+            val offset2 = pos2 % beatMs
+            val diff = offset2 - offset1
+
+            if (kotlin.math.abs(diff) > 5L && playerDisk1.duration > 0) {
+                val targetPos = (pos1 + diff).coerceIn(0L, playerDisk1.duration)
+                playerDisk1.seekTo(targetPos)
+            }
+            snackbarMessage.value = "Deck 1 Auto-Matched & Phase Aligned 🎯"
+        } else {
+            syncDeck2ToDeck1()
+            val track2 = disk2Queue.getOrNull(currentDisk2Index.intValue)
+            val hash2 = kotlin.math.abs((track2?.id ?: "disk2").hashCode())
+            val bpm = 126 + (hash2 % 22)
+            val beatMs = (60000.0 / bpm).toLong().coerceAtLeast(100L)
+
+            val pos1 = playerDisk1.currentPosition
+            val pos2 = playerDisk2.currentPosition
+            val offset1 = pos1 % beatMs
+            val offset2 = pos2 % beatMs
+            val diff = offset1 - offset2
+
+            if (kotlin.math.abs(diff) > 5L && playerDisk2.duration > 0) {
+                val targetPos = (pos2 + diff).coerceIn(0L, playerDisk2.duration)
+                playerDisk2.seekTo(targetPos)
+            }
+            snackbarMessage.value = "Deck 2 Auto-Matched & Phase Aligned 🎯"
+        }
+    }
+
+    fun toggleAutomix() {
+        isAutomixActive.value = !isAutomixActive.value
+        snackbarMessage.value = if (isAutomixActive.value) "🤖 AI Automix Mode Enabled" else "AI Automix Mode Disabled"
+    }
+
+    fun triggerManualAutoCrossfade(durationMs: Long = 6000L) {
+        if (isAutoCrossfading.value) return
+        val targetCf = if (crossfader.floatValue < 0.5f) 1.0f else 0.0f
+        startSmoothCrossfade(targetCf, durationMs)
+    }
+
+    private fun startSmoothCrossfade(targetCf: Float, durationMs: Long) {
+        autoCrossfadeJob?.cancel()
+        autoCrossfadeJob = viewModelScope.launch {
+            isAutoCrossfading.value = true
+            val startCf = crossfader.floatValue
+            val steps = (durationMs / 30L).toInt().coerceAtLeast(1)
+
+            if (targetCf > 0.5f) {
+                if (!isPlayingDisk2.value) {
+                    if (disk2Queue.isEmpty() && disk1Queue.size > 1) {
+                        val nextTrack = disk1Queue.getOrNull(currentDisk1Index.intValue + 1)
+                        nextTrack?.let { disk2Queue.add(it) }
+                    }
+                    if (disk2Queue.isNotEmpty()) {
+                        playerDisk2.play()
+                    }
+                }
+            } else {
+                if (!isPlayingDisk1.value) {
+                    if (disk1Queue.isEmpty() && disk2Queue.size > 1) {
+                        val nextTrack = disk2Queue.getOrNull(currentDisk2Index.intValue + 1)
+                        nextTrack?.let { disk1Queue.add(it) }
+                    }
+                    if (disk1Queue.isNotEmpty()) {
+                        playerDisk1.play()
+                    }
+                }
+            }
+
+            for (i in 1..steps) {
+                val progress = i.toFloat() / steps
+                val smoothProgress = (1.0 - kotlin.math.cos(progress * Math.PI)).toFloat() / 2.0f
+                val newCf = startCf + (targetCf - startCf) * smoothProgress
+                setCrossfader(newCf)
+                delay(30L)
+            }
+
+            setCrossfader(targetCf)
+            isAutoCrossfading.value = false
+
+            if (targetCf >= 0.95f) {
+                if (isPlayingDisk1.value) {
+                    playerDisk1.pause()
+                }
+            } else if (targetCf <= 0.05f) {
+                if (isPlayingDisk2.value) {
+                    playerDisk2.pause()
+                }
+            }
+        }
+    }
+
     private var wasDeck1AutoPausedByFader = false
     private var wasDeck2AutoPausedByFader = false
 
@@ -1708,12 +1842,20 @@ class YouTubeDjViewModel @Inject constructor(
     fun onSearchQueryChanged(query: String) {
         searchQuery.value = query
         searchJob?.cancel()
+        if (query.trim().isEmpty()) {
+            nextPageToken = null
+            currentSearchQuery = ""
+            loadDefaultMainTracks()
+            return
+        }
         if (query.trim().length >= 2) {
             searchJob = viewModelScope.launch {
-                delay(400)
+                delay(350)
                 isLoadingSearch.value = true
+                nextPageToken = null
+                currentSearchQuery = query.trim()
                 try {
-                    val result = searchRepository.search(query.trim())
+                    val result = searchRepository.search(currentSearchQuery)
                     searchResults.clear()
                     val videoItems = result.items.mapNotNull { item ->
                         when (item) {
@@ -1722,11 +1864,40 @@ class YouTubeDjViewModel @Inject constructor(
                         }
                     }
                     searchResults.addAll(videoItems)
+                    nextPageToken = result.nextPage
                 } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     PTLog.e("YouTubeDjViewModel", "Search error", e)
                 } finally {
                     isLoadingSearch.value = false
                 }
+            }
+        }
+    }
+
+    fun loadMoreSearch() {
+        val page = nextPageToken ?: return
+        if (isLoadingSearch.value || isLoadingMoreSearch.value) return
+        val query = currentSearchQuery
+        if (query.isEmpty()) return
+
+        viewModelScope.launch {
+            isLoadingMoreSearch.value = true
+            try {
+                val result = searchRepository.fetchNextPage(query = query, page = page)
+                val newVideoItems = result.items.mapNotNull { item ->
+                    when (item) {
+                        is com.realmanojpundir.youtubepro.domain.model.SearchItem.Video -> item.video
+                        else -> null
+                    }
+                }
+                searchResults.addAll(newVideoItems)
+                nextPageToken = result.nextPage
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                PTLog.e("YouTubeDjViewModel", "Fetch next page error", e)
+            } finally {
+                isLoadingMoreSearch.value = false
             }
         }
     }

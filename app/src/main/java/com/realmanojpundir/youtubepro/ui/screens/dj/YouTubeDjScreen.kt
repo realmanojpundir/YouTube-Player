@@ -29,6 +29,11 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.realmanojpundir.youtubepro.ui.components.InfiniteScrollEffect
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -57,7 +62,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,7 +93,7 @@ fun YouTubeDjScreen(
         val snackbarHostState = remember { SnackbarHostState() }
         var showTrackPickerSheet by remember { mutableStateOf(false) }
         var showExitConfirmationDialog by remember { mutableStateOf(false) }
-        var selectedTab by remember { mutableIntStateOf(0) }
+        val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
         var selectedTrackForOptions by remember { mutableStateOf<TrackOptionTarget?>(null) }
 
         val context = LocalContext.current
@@ -120,80 +128,53 @@ fun YouTubeDjScreen(
         }
 
         Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            )
+                        )
+                    )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    // Sleek & Compact DJ Studio Header
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(30.dp)
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
                         Icon(
                             imageVector = Icons.Default.GraphicEq,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(26.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "YouTube DJ Studio",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.5).sp
-                            )
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { showExitConfirmationDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                actions = {
-                    Button(
-                        onClick = { showTrackPickerSheet = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PlaylistAdd,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = "Main Playlist", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        Text(
+                            text = "YouTube DJ Studio",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.5).sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                    )
-                )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Section 1: Dual Decks (Deck 1 & Deck 2)
+                    }
+                // FIXED Section 1: Dual Decks (Deck 1 & Deck 2) ALWAYS VISIBLE AT TOP
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -279,67 +260,102 @@ fun YouTubeDjScreen(
                     )
                 }
 
-                // Section 2: Central Mixer Console & Pro DJ Tools
-                MixerConsoleCard(
-                    selectedTab = selectedTab,
-                    onTabSelected = { selectedTab = it },
+                // FIXED Section 2: Master Volume & Crossfader Console Card (ALWAYS FIXED DIRECTLY BELOW BOTH DECKS)
+                MasterCrossfaderConsoleCard(
                     masterVolume = viewModel.masterVolume.floatValue,
                     crossfader = viewModel.crossfader.floatValue,
                     masterPeak = viewModel.masterAudioPeak.floatValue,
                     onMasterVolumeChange = { viewModel.setMasterVolume(it) },
                     onCrossfaderChange = { viewModel.setCrossfader(it) },
-                    fxVolume = viewModel.fxVolume.floatValue,
-                    onFxVolumeChange = { viewModel.setFxVolume(it) },
-                    selectedTrendingPreset = viewModel.selectedTrendingPreset.value,
-                    onApplyTrendingPreset = { viewModel.applyTrendingPreset(it) },
-                    selectedEqPreset = viewModel.selectedEqPreset.value,
-                    onApplyEqPreset = { name, b, m, t -> viewModel.applyEqPreset(name, b, m, t) },
                     isMasterMuted = viewModel.isMasterMuted.value,
                     onToggleMasterMute = { viewModel.toggleMasterMute() },
-                    customFxList = viewModel.customFxList,
-                    onAddCustomFx = { audioPickerLauncher.launch("audio/*") },
-                    onPlayCustomFx = { customFx -> viewModel.playCustomFx(context, customFx) },
-                    onDeleteCustomFx = { id -> viewModel.deleteCustomFx(id) },
-                    modifier = if (selectedTab != 0) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth()
+                    isAutomixActive = viewModel.isAutomixActive.value,
+                    onToggleAutomix = { viewModel.toggleAutomix() },
+                    isAutoCrossfading = viewModel.isAutoCrossfading.value,
+                    onTriggerAutoCrossfade = { viewModel.triggerManualAutoCrossfade() },
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                // Section 3: Independently Scrollable Queues (Only shown in Mixer Tab 0)
-                if (selectedTab == 0) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        DeckQueueCard(
-                            deckNumber = 1,
-                            queue = viewModel.disk1Queue,
-                            currentIndex = viewModel.currentDisk1Index.intValue,
-                            isTrackDownloading = { id -> viewModel.isTrackDownloading(id) },
-                            onPlayTrack = { index -> viewModel.loadAndPlayDisk1(index) },
-                            onLongClickTrack = { index ->
-                                selectedTrackForOptions = TrackOptionTarget(1, index, viewModel.disk1Queue[index])
-                            },
-                            accentColor = Color(0xFF00E676),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
 
-                        DeckQueueCard(
-                            deckNumber = 2,
-                            queue = viewModel.disk2Queue,
-                            currentIndex = viewModel.currentDisk2Index.intValue,
-                            isTrackDownloading = { id -> viewModel.isTrackDownloading(id) },
-                            onPlayTrack = { index -> viewModel.loadAndPlayDisk2(index) },
-                            onLongClickTrack = { index ->
-                                selectedTrackForOptions = TrackOptionTarget(2, index, viewModel.disk2Queue[index])
-                            },
-                            accentColor = Color(0xFF2979FF),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
+
+                // SWIPEABLE Section 3: HorizontalPager occupying bottom area below Crossfader
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) { page ->
+                    when (page) {
+                        0 -> {
+                            // Page 0: Main Track Playlist & Search (Swipe Right from Queues)
+                            MainTrackPickerCard(
+                                searchQuery = viewModel.searchQuery.value,
+                                searchResults = viewModel.searchResults,
+                                isLoading = viewModel.isLoadingSearch.value,
+                                isLoadingMore = viewModel.isLoadingMoreSearch.value,
+                                hasMore = viewModel.hasMoreSearchResults,
+                                disk1Queue = viewModel.disk1Queue,
+                                disk2Queue = viewModel.disk2Queue,
+                                onQueryChange = { viewModel.onSearchQueryChanged(it) },
+                                onLoadMore = { viewModel.loadMoreSearch() },
+                                onToggleDisk1 = { video -> viewModel.toggleDisk1(video) },
+                                onToggleDisk2 = { video -> viewModel.toggleDisk2(video) },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        1 -> {
+                            // Page 1: Deck 1 Queue List & Deck 2 Queue List (DEFAULT INITIAL PAGE)
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                DeckQueueCard(
+                                    deckNumber = 1,
+                                    queue = viewModel.disk1Queue,
+                                    currentIndex = viewModel.currentDisk1Index.intValue,
+                                    isTrackDownloading = { id -> viewModel.isTrackDownloading(id) },
+                                    onPlayTrack = { index -> viewModel.loadAndPlayDisk1(index) },
+                                    onLongClickTrack = { index ->
+                                        selectedTrackForOptions = TrackOptionTarget(1, index, viewModel.disk1Queue[index])
+                                    },
+                                    accentColor = Color(0xFF00E676),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+
+                                DeckQueueCard(
+                                    deckNumber = 2,
+                                    queue = viewModel.disk2Queue,
+                                    currentIndex = viewModel.currentDisk2Index.intValue,
+                                    isTrackDownloading = { id -> viewModel.isTrackDownloading(id) },
+                                    onPlayTrack = { index -> viewModel.loadAndPlayDisk2(index) },
+                                    onLongClickTrack = { index ->
+                                        selectedTrackForOptions = TrackOptionTarget(2, index, viewModel.disk2Queue[index])
+                                    },
+                                    accentColor = Color(0xFF2979FF),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                        }
+                        2 -> {
+                            // Page 2: Presets & FX (EQ Presets, Trending Presets, FX Vol, Upload FX & Custom FX Sampler Pads)
+                            PresetsAndFxCard(
+                                fxVolume = viewModel.fxVolume.floatValue,
+                                onFxVolumeChange = { viewModel.setFxVolume(it) },
+                                selectedTrendingPreset = viewModel.selectedTrendingPreset.value,
+                                onApplyTrendingPreset = { viewModel.applyTrendingPreset(it) },
+                                selectedEqPreset = viewModel.selectedEqPreset.value,
+                                onApplyEqPreset = { name, b, m, t -> viewModel.applyEqPreset(name, b, m, t) },
+                                customFxList = viewModel.customFxList,
+                                onAddCustomFx = { audioPickerLauncher.launch("audio/*") },
+                                onPlayCustomFx = { customFx -> viewModel.playCustomFx(context, customFx) },
+                                onDeleteCustomFx = { id -> viewModel.deleteCustomFx(id) },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             }
@@ -746,7 +762,7 @@ fun DiskDeckCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // BPM Counter & SYNC Button Header Row
+            // BPM Counter, 4-Beat LED Pulse Visualizer & SYNC Button Header Row
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -759,11 +775,54 @@ fun DiskDeckCard(
                 ) {
                     Text(
                         text = "$bpm BPM",
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        fontSize = 9.5.sp,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFFFFD600)
                     )
+                }
+
+                // 4-Beat LED Pulse Counter (1 - 2 - 3 - 4 Rhythmic Beat LEDs)
+                val beatMs = (60000.0 / bpm.coerceAtLeast(1)).coerceAtLeast(100.0)
+                val currentBeat = if (isPlaying && duration > 0L) (((currentPosition / beatMs) % 4) + 1).toInt() else 0
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 3.dp, vertical = 2.dp)
+                ) {
+                    (1..4).forEach { beat ->
+                        val isActive = currentBeat == beat
+                        Box(
+                            modifier = Modifier
+                                .size(width = 14.dp, height = 13.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(
+                                    if (isActive) accentColor
+                                    else accentColor.copy(alpha = 0.15f)
+                                )
+                                .border(
+                                    width = 0.5.dp,
+                                    color = if (isActive) Color.White else accentColor.copy(alpha = 0.3f),
+                                    shape = RoundedCornerShape(2.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = beat.toString(),
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center,
+                                style = TextStyle(
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                ),
+                                color = if (isActive) Color.Black else accentColor.copy(alpha = 0.7f)
+                            )
+                        }
+                    }
                 }
 
                 Surface(
@@ -774,7 +833,7 @@ fun DiskDeckCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.FlashOn,
@@ -785,7 +844,7 @@ fun DiskDeckCard(
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
                             text = "SYNC",
-                            fontSize = 9.5.sp,
+                            fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = accentColor
                         )
@@ -1041,6 +1100,19 @@ fun WaveformSeekBar(
             val barWidth = (width / barCount) * 0.65f
             val spacing = (width / barCount) * 0.35f
             val activeWidth = progress * width
+
+            // Draw Pro DJ Beat-Grid Overlay Lines across Waveform
+            val gridCount = 16
+            for (g in 1 until gridCount) {
+                val gx = g * (width / gridCount)
+                val isMajorBeat = (g % 4 == 0)
+                drawLine(
+                    color = Color.White.copy(alpha = if (isMajorBeat) 0.30f else 0.12f),
+                    start = Offset(gx, 0f),
+                    end = Offset(gx, height),
+                    strokeWidth = if (isMajorBeat) 1.5f else 0.75f
+                )
+            }
 
             for (i in 0 until barCount) {
                 val x = i * (barWidth + spacing)
@@ -1377,26 +1449,18 @@ val TRENDING_PRESETS = listOf(
 )
 
 @Composable
-fun MixerConsoleCard(
-    selectedTab: Int,
-    onTabSelected: (Int) -> Unit,
+fun MasterCrossfaderConsoleCard(
     masterVolume: Float,
     crossfader: Float,
     masterPeak: Float,
     onMasterVolumeChange: (Float) -> Unit,
     onCrossfaderChange: (Float) -> Unit,
-    fxVolume: Float,
-    onFxVolumeChange: (Float) -> Unit,
-    selectedTrendingPreset: String,
-    onApplyTrendingPreset: (String) -> Unit,
-    selectedEqPreset: String,
-    onApplyEqPreset: (String, Float, Float, Float) -> Unit,
-    customFxList: List<CustomDjFx>,
-    onAddCustomFx: () -> Unit,
-    onPlayCustomFx: (CustomDjFx) -> Unit,
-    onDeleteCustomFx: (String) -> Unit,
     isMasterMuted: Boolean,
     onToggleMasterMute: () -> Unit,
+    isAutomixActive: Boolean = false,
+    onToggleAutomix: () -> Unit = {},
+    isAutoCrossfading: Boolean = false,
+    onTriggerAutoCrossfade: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -1408,326 +1472,565 @@ fun MixerConsoleCard(
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Pro DJ Control Tabs
+            // Master Volume Header Row
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp)
             ) {
-                FilterChip(
-                    selected = selectedTab == 0,
-                    onClick = { onTabSelected(0) },
-                    label = { Text("🎛️ Mixer", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                    modifier = Modifier.height(28.dp)
-                )
-                FilterChip(
-                    selected = selectedTab == 1,
-                    onClick = { onTabSelected(1) },
-                    label = { Text("🎵 Presets & FX", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                    modifier = Modifier.height(28.dp)
-                )
-            }
-
-            if (selectedTab == 0) {
-                // Master Volume Header Row
+                // Clickable Speaker Icon & "Master" Text for Mute/Unmute
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { onToggleMasterMute() }
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
-                    // Clickable Speaker Icon & "Master" Text for Mute/Unmute
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { onToggleMasterMute() }
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isMasterMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
-                            contentDescription = "Mute/Unmute Master",
-                            tint = if (isMasterMuted) Color.Red else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Master",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isMasterMuted) Color.Red else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(6.dp))
-
-                    PilotLedIndicator(
-                        peakLevel = if (isMasterMuted) 0f else masterPeak,
-                        segmentCount = 52,
-                        modifier = Modifier.weight(1f)
+                    Icon(
+                        imageVector = if (isMasterMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                        contentDescription = "Mute/Unmute Master",
+                        tint = if (isMasterMuted) Color.Red else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
                     )
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "${(masterVolume * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "Master",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isMasterMuted) Color.Red else MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                ProHorizontalSlider(
-                    value = masterVolume,
-                    onValueChange = onMasterVolumeChange,
-                    activeBrush = Brush.horizontalGradient(
-                        listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), MaterialTheme.colorScheme.primary)
-                    )
+                Spacer(modifier = Modifier.width(6.dp))
+
+                PilotLedIndicator(
+                    peakLevel = if (isMasterMuted) 0f else masterPeak,
+                    segmentCount = 52,
+                    modifier = Modifier.weight(1f)
                 )
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                Spacer(modifier = Modifier.width(8.dp))
 
-                // Gradient Crossfader (A <-> 0 <-> B)
-                val disk1Color = Color(0xFF00E676)
-                val disk2Color = Color(0xFF2979FF)
-                val crossfaderColor = lerp(disk1Color, disk2Color, crossfader)
-                val gain1 = kotlin.math.cos(crossfader * Math.PI / 2.0).toFloat()
-                val gain2 = kotlin.math.sin(crossfader * Math.PI / 2.0).toFloat()
-                val pct1 = (gain1 * 100).toInt()
-                val pct2 = (gain2 * 100).toInt()
+                Text(
+                    text = "${(masterVolume * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
 
-                Column(modifier = Modifier.fillMaxWidth()) {
+            ProHorizontalSlider(
+                value = masterVolume,
+                onValueChange = onMasterVolumeChange,
+                activeBrush = Brush.horizontalGradient(
+                    listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), MaterialTheme.colorScheme.primary)
+                )
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            // Gradient Crossfader (A <-> 0 <-> B) + AI Automix Controls
+            val disk1Color = Color(0xFF00E676)
+            val disk2Color = Color(0xFF2979FF)
+            val crossfaderColor = lerp(disk1Color, disk2Color, crossfader)
+            val gain1 = kotlin.math.cos(crossfader * Math.PI / 2.0).toFloat()
+            val gain2 = kotlin.math.sin(crossfader * Math.PI / 2.0).toFloat()
+            val pct1 = (gain1 * 100).toInt()
+            val pct2 = (gain2 * 100).toInt()
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "DECK 1 ($pct1%)",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = disk1Color
+                    )
+
+                    // AI Automix & Crossfade Controls Row
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "DECK 1 ($pct1%)",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = disk1Color
+                        FilterChip(
+                            selected = isAutomixActive,
+                            onClick = onToggleAutomix,
+                            label = {
+                                Text(
+                                    text = if (isAutomixActive) "🤖 Automix ON" else "🤖 Automix OFF",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.height(24.dp)
                         )
-                        Text(
-                            text = "CROSSFADER",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "DECK 2 ($pct2%)",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = disk2Color
-                        )
+
+                        Button(
+                            onClick = onTriggerAutoCrossfade,
+                            enabled = !isAutoCrossfading,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFFF9800),
+                                contentColor = Color.Black
+                            ),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.height(24.dp),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = if (isAutoCrossfading) "Fading..." else "⚡ Auto-Fade",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "DECK 2 ($pct2%)",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = disk2Color
+                    )
+                }
 
+                Spacer(modifier = Modifier.height(4.dp))
+
+                ProHorizontalSlider(
+                    value = crossfader,
+                    onValueChange = onCrossfaderChange,
+                    activeBrush = SolidColor(crossfaderColor)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PresetsAndFxCard(
+    fxVolume: Float,
+    onFxVolumeChange: (Float) -> Unit,
+    selectedTrendingPreset: String,
+    onApplyTrendingPreset: (String) -> Unit,
+    selectedEqPreset: String,
+    onApplyEqPreset: (String, Float, Float, Float) -> Unit,
+    customFxList: List<CustomDjFx>,
+    onAddCustomFx: () -> Unit,
+    onPlayCustomFx: (CustomDjFx) -> Unit,
+    onDeleteCustomFx: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+
+
+            // Section C: EQ Presets Bar
+            Text("EQ Presets", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(DJ_EQ_PRESETS) { preset ->
+                    val isSelected = selectedEqPreset == preset.name
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            onApplyEqPreset(preset.name, preset.bass, preset.mid, preset.treble)
+                        },
+                        label = { Text(preset.name, fontSize = 10.5.sp, fontWeight = FontWeight.Bold) },
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+            // Section D: Trending Presets Bar
+            Text("Trending Presets", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(TRENDING_PRESETS) { preset ->
+                    val isSelected = selectedTrendingPreset == preset
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { onApplyTrendingPreset(preset) },
+                        label = { Text(preset, fontSize = 10.5.sp, fontWeight = FontWeight.Bold) },
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+            // Sound FX Section (Volume Control Slider + Upload FX Button Row)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Volume Icon & Label & Slider
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = if (fxVolume == 0f) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "FX Vol: ${(fxVolume * 100).toInt()}%",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                     ProHorizontalSlider(
-                        value = crossfader,
-                        onValueChange = onCrossfaderChange,
-                        activeBrush = SolidColor(crossfaderColor)
+                        value = fxVolume,
+                        onValueChange = onFxVolumeChange,
+                        activeBrush = Brush.horizontalGradient(
+                            listOf(
+                                Color(0xFFFF9800),
+                                Color(0xFFFF5722)
+                            )
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Upload FX Button
+                Button(
+                    onClick = onAddCustomFx,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.height(28.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Upload FX", fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (customFxList.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "No custom FX added yet. Tap '+ Upload FX' to add .mp3 / .wav files!",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             } else {
-                // Tab 1: Presets & FX (EQ Presets, Trending Presets, DJ FX Sampler Pads & Custom Uploaded FX)
+                // Display 4 Custom FX Pads per Row in a fixed-width grid
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // Section C: EQ Presets Bar
-                    Text("EQ Presets", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(DJ_EQ_PRESETS) { preset ->
-                            val isSelected = selectedEqPreset == preset.name
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = {
-                                    onApplyEqPreset(preset.name, preset.bass, preset.mid, preset.treble)
-                                },
-                                label = { Text(preset.name, fontSize = 10.5.sp, fontWeight = FontWeight.Bold) },
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                    // Section D: Trending Presets Bar
-                    Text("Trending Presets", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(TRENDING_PRESETS) { preset ->
-                            val isSelected = selectedTrendingPreset == preset
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { onApplyTrendingPreset(preset) },
-                                label = { Text(preset, fontSize = 10.5.sp, fontWeight = FontWeight.Bold) },
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                    // Sound FX Section (Volume Control Slider + Upload FX Button Row)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Volume Icon & Label & Slider
+                    customFxList.chunked(4).forEach { rowFxList ->
                         Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(
-                                imageVector = if (fxVolume == 0f) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "FX Vol: ${(fxVolume * 100).toInt()}%",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            ProHorizontalSlider(
-                                value = fxVolume,
-                                onValueChange = onFxVolumeChange,
-                                activeBrush = Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFFFF9800),
-                                        Color(0xFFFF5722)
+                            rowFxList.forEach { customFx ->
+                                Card(
+                                    onClick = { onPlayCustomFx(customFx) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                    ),
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                     )
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        // Upload FX Button
-                        Button(
-                            onClick = onAddCustomFx,
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            modifier = Modifier.height(28.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Upload FX", fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    if (customFxList.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "No custom FX added yet. Tap '+ Upload FX' to add .mp3 / .wav files!",
-                                fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else {
-                        // Display 4 Custom FX Pads per Row in a fixed-width grid
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            customFxList.chunked(4).forEach { rowFxList ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    rowFxList.forEach { customFx ->
-                                        Card(
-                                            onClick = { onPlayCustomFx(customFx) },
+                                    Box(
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        // Small delete button at top-right
+                                        IconButton(
+                                            onClick = { onDeleteCustomFx(customFx.id) },
                                             modifier = Modifier
-                                                .weight(1f)
-                                                .height(44.dp),
-                                            shape = RoundedCornerShape(8.dp),
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                            ),
-                                            border = androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                            )
+                                                .align(Alignment.TopEnd)
+                                                .size(18.dp)
+                                                .padding(2.dp)
                                         ) {
-                                            Box(
-                                                modifier = Modifier.fillMaxSize()
-                                            ) {
-                                                // Small delete button at top-right
-                                                IconButton(
-                                                    onClick = { onDeleteCustomFx(customFx.id) },
-                                                    modifier = Modifier
-                                                        .align(Alignment.TopEnd)
-                                                        .size(18.dp)
-                                                        .padding(2.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Close,
-                                                        contentDescription = "Delete FX",
-                                                        tint = MaterialTheme.colorScheme.error,
-                                                        modifier = Modifier.size(11.dp)
-                                                    )
-                                                }
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Delete FX",
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                        }
 
-                                                // Center Content: Play Icon + Name
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxSize()
-                                                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                                    verticalArrangement = Arrangement.Center
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.PlayArrow,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(14.dp)
-                                                    )
-                                                    Text(
-                                                        text = customFx.name,
-                                                        fontSize = 9.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                            }
+                                        // Center Content: Play Icon + Name
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayArrow,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = customFx.name,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                     }
+                                }
+                            }
 
-                                    // Fill remaining columns in incomplete row to maintain exact 1/4th fixed width
-                                    repeat(4 - rowFxList.size) {
-                                        Spacer(modifier = Modifier.weight(1f))
+                            // Fill remaining columns in incomplete row to maintain exact 1/4th fixed width
+                            repeat(4 - rowFxList.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MainTrackPickerCard(
+    searchQuery: String,
+    searchResults: List<VideoItem>,
+    isLoading: Boolean,
+    isLoadingMore: Boolean = false,
+    hasMore: Boolean = false,
+    disk1Queue: List<VideoItem>,
+    disk2Queue: List<VideoItem>,
+    onQueryChange: (String) -> Unit,
+    onLoadMore: () -> Unit = {},
+    onToggleDisk1: (VideoItem) -> Unit,
+    onToggleDisk2: (VideoItem) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val listState = rememberLazyListState()
+
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "🎵 Main Track Playlist / Search",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onQueryChange,
+                placeholder = { Text("Search songs for DJ mix...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Clear")
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp)
+            )
+
+            if (isLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else if (searchResults.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No tracks found. Search songs above!",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
+                }
+            } else {
+                Box(modifier = Modifier.weight(1f)) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        itemsIndexed(searchResults, key = { index, video -> "${video.id}_$index" }) { _, video ->
+                            val inDisk1 = disk1Queue.any { it.id == video.id }
+                            val inDisk2 = disk2Queue.any { it.id == video.id }
+
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AsyncImage(
+                                        model = video.thumbnailUrl,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                    )
+
+                                    Spacer(modifier = Modifier.width(10.dp))
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = video.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = video.uploaderName ?: "",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Button(
+                                            onClick = { onToggleDisk1(video) },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (inDisk1) Color(0xFF00E676).copy(alpha = 0.25f) else Color(0xFF00E676),
+                                                contentColor = if (inDisk1) MaterialTheme.colorScheme.onSurfaceVariant else Color.Black
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                            modifier = Modifier.height(28.dp),
+                                            shape = RoundedCornerShape(6.dp)
+                                        ) {
+                                            Text(
+                                                text = if (inDisk1) "✓ D1" else "+ D1",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+
+                                        Button(
+                                            onClick = { onToggleDisk2(video) },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (inDisk2) Color(0xFF2979FF).copy(alpha = 0.25f) else Color(0xFF2979FF),
+                                                contentColor = if (inDisk2) MaterialTheme.colorScheme.onSurfaceVariant else Color.White
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                            modifier = Modifier.height(28.dp),
+                                            shape = RoundedCornerShape(6.dp)
+                                        ) {
+                                            Text(
+                                                text = if (inDisk2) "✓ D2" else "+ D2",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
+
+                        if (isLoadingMore) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        strokeWidth = 2.5.dp
+                                    )
+                                }
+                            }
+                        }
                     }
+
+                    InfiniteScrollEffect(
+                        listState = listState,
+                        buffer = 5,
+                        enabled = !isLoading && !isLoadingMore && hasMore,
+                        onLoadMore = onLoadMore
+                    )
                 }
             }
         }

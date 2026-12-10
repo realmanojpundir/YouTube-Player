@@ -22,7 +22,7 @@ interface SearchRepository {
 
     suspend fun fetchNextPage(
         query: String,
-        sort: SearchSort,
+        sort: SearchSort = SearchSort.RELEVANCE,
         uploadDate: UploadDateFilter = UploadDateFilter.ALL,
         duration: DurationFilter = DurationFilter.ALL,
         page: Page
