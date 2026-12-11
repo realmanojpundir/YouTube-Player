@@ -29,9 +29,9 @@ A fast, private, and feature-rich YouTube client for Android. No ads, no trackin
 ### 🎧 What's New in v1.4.8 (Pro DJ Studio Upgrade)
 
 #### 🤖 AI Automix & Auto-Crossfade Mode
-* **Automatic Track Transition (`🤖 Automix ON/OFF`):** Smart DJ transition engine that automatically detects when a playing track is ending (~10s remaining) and executes a smooth 8-second S-curve crossfade transition to the other deck, automatically managing playback and queue progression.
-* **Instant Auto-Fade Button (`⚡ Auto-Fade`):** Dedicated manual button to instantly trigger a smooth 6-second S-curve crossfade between Deck 1 and Deck 2 without abrupt volume drops or clipping.
-* **Equal-Power Cosine Interpolation:** Smooth mathematical S-curve crossfader interpolation (`(1 - cos(t * PI)) / 2`) ensuring constant audio energy during deck transitions.
+* **Automatic Track Transition (`🤖 Automix ON/OFF`):** Smart DJ transition engine that automatically detects when a playing track is ending (~10s remaining) and executes a smooth, beat-matched 8-second S-curve crossfade transition to the other deck, automatically managing playback and queue progression.
+* **Instant Auto-Fade Button (`⚡ Auto-Fade`):** Dedicated manual button to instantly trigger a smooth 6-second S-curve crossfade between Deck 1 and Deck 2 on demand without volume drops or audio clipping.
+* **Equal-Power Cosine S-Curve:** Smooth mathematical crossfader interpolation (`(1 - cos(t * PI)) / 2`) ensuring constant audio energy during deck transitions.
 
 #### 📱 3-Page Seamless Horizontal Swipe Layout
 * **Page 0 (Swipe Right from Queues):** **Main Track Playlist & Search** with Infinite Scroll (YouTube-style continuous auto-loading of search results as you scroll down) and quick `+ D1` / `+ D2` queue addition buttons.
@@ -44,7 +44,7 @@ A fast, private, and feature-rich YouTube client for Android. No ads, no trackin
 
 #### 🚦 Real-Time 4-Beat LED Pulse Counter (`[1] [2] [3] [4]`)
 * **Live Rhythmic Beat Pulse:** 4-LED Beat Counter for each deck flashing in exact `1` ➔ `2` ➔ `3` ➔ `4` rhythm in real-time with track position and BPM.
-* **Optical Centering & Accent Glow:** Perfectly centered numbers inside glowing accent LED boxes (Green for Deck 1, Blue for Deck 2) with `includeFontPadding = false`.
+* **Geometrically Centered Numbers:** Optically centered numbers inside glowing accent LED boxes (Green for Deck 1, Blue for Deck 2) with `includeFontPadding = false`.
 
 #### 📊 Dynamic DJ Beat-Grid Overlay & Waveform Spectrum
 * **Beat-Grid Lines:** Vertical beat-grid lines (major 4-beat lines & minor beat lines) overlaying the waveform spectrum for precise visual beat-drop tracking.
@@ -87,7 +87,7 @@ A fast, private, and feature-rich YouTube client for Android. No ads, no trackin
 |                          | Coil 3             | Image loading and caching                      |
 |                          | NewPipeExtractor   | Stream and metadata extraction                 |
 |                          | OkHttp             | HTTP networking                                |
-| **Background and DI**    | Hilt (Dagger)      | Dependency injection                           |
+| **Background DI**        | Hilt (Dagger)      | Dependency injection                           |
 |                          | WorkManager        | Reliable background tasks and downloads        |
 | **Build Tools**          | KSP                | Kotlin Symbol Processing                       |
 |                          | Version Catalogs   | Centralized dependency and version management  |
