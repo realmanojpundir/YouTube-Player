@@ -10,3 +10,4 @@
 # Android Studio / IntelliJ IDEA
 /.idea/
 *.txt
+app/release/release/mapping.txt
