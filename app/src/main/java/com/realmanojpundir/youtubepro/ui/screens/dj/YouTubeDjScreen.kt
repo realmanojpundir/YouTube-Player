@@ -8,6 +8,10 @@ package com.realmanojpundir.youtubepro.ui.screens.dj
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,6 +66,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -94,9 +100,48 @@ fun YouTubeDjScreen(
         var showTrackPickerSheet by remember { mutableStateOf(false) }
         var showExitConfirmationDialog by remember { mutableStateOf(false) }
         val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
+        val coroutineScope = rememberCoroutineScope()
+        val keyboardController = LocalSoftwareKeyboardController.current
+        val focusManager = LocalFocusManager.current
         var selectedTrackForOptions by remember { mutableStateOf<TrackOptionTarget?>(null) }
 
+        LaunchedEffect(pagerState.currentPage) {
+            if (pagerState.currentPage != 0) {
+                keyboardController?.hide()
+                focusManager.clearFocus()
+            }
+        }
+
         val context = LocalContext.current
+
+        val audioPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+        var hasAudioPermission by remember {
+            mutableStateOf(
+                ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED
+            )
+        }
+
+        val permissionLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            hasAudioPermission = granted
+            if (granted) {
+                viewModel.scanDeviceTracks()
+            } else {
+                viewModel.snackbarMessage.value = "Storage permission required to scan local songs."
+            }
+        }
+
+        LaunchedEffect(hasAudioPermission) {
+            if (hasAudioPermission) {
+                viewModel.scanDeviceTracks()
+            }
+        }
 
         // Keep Screen Always On while DJ Studio is open
         DisposableEffect(Unit) {
@@ -174,107 +219,109 @@ fun YouTubeDjScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                // FIXED Section 1: Dual Decks (Deck 1 & Deck 2) ALWAYS VISIBLE AT TOP
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    DiskDeckCard(
-                        deckNumber = 1,
-                        queue = viewModel.disk1Queue,
-                        currentIndex = viewModel.currentDisk1Index.intValue,
-                        isPlaying = viewModel.isPlayingDisk1.value,
-                        isLoading = viewModel.isLoadingDisk1.value,
-                        currentPosition = viewModel.currentPositionDisk1.longValue,
-                        duration = viewModel.durationDisk1.longValue,
-                        cueA = viewModel.cueADisk1.value,
-                        cueB = viewModel.cueBDisk1.value,
-                        peakLevel = viewModel.audioPeakDisk1.floatValue * viewModel.volume1.floatValue,
-                        volume = viewModel.volume1.floatValue,
-                        onVolumeChange = { viewModel.setVolume1(it) },
-                        bass = viewModel.bassDisk1.floatValue,
-                        onBassChange = { viewModel.setEqDisk1(it, viewModel.midDisk1.floatValue, viewModel.trebleDisk1.floatValue) },
-                        mid = viewModel.midDisk1.floatValue,
-                        onMidChange = { viewModel.setEqDisk1(viewModel.bassDisk1.floatValue, it, viewModel.trebleDisk1.floatValue) },
-                        treble = viewModel.trebleDisk1.floatValue,
-                        onTrebleChange = { viewModel.setEqDisk1(viewModel.bassDisk1.floatValue, viewModel.midDisk1.floatValue, it) },
-                        filter = viewModel.filterDisk1.floatValue,
-                        onFilterChange = { viewModel.setFilterDisk1(it) },
-                        pitch = viewModel.pitchDisk1.floatValue,
-                        onPitchChange = { viewModel.setPitchDisk1(it) },
-                        bpm = viewModel.getBpmDisk1(),
-                        onSyncDeck = { viewModel.syncDeck1ToDeck2() },
-                        onBeatJump = { beats -> viewModel.beatJumpDisk1(beats) },
-                        onTogglePlay = { viewModel.togglePlayDisk1() },
-                        onSeekTo = { pos -> viewModel.seekToDisk1(pos) },
-                        onSetCueA = { viewModel.setHotCueA(1) },
-                        onSetCueB = { viewModel.setHotCueB(1) },
-                        onJumpCueA = { viewModel.jumpToCueA(1) },
-                        onJumpCueB = { viewModel.jumpToCueA(1) },
-                        onResetCueA = { viewModel.resetHotCueA(1) },
-                        onResetCueB = { viewModel.resetHotCueB(1) },
-                        onPitchSpinDown = { viewModel.applyPitchSpinDown(1) },
-                        onPitchSpinUp = { viewModel.applyPitchSpinUp(1) },
-                        accentColor = Color(0xFF00E676),
-                        modifier = Modifier.weight(1f)
-                    )
+                // FIXED Section 1: Dual Decks (Deck 1 & Deck 2) ALWAYS VISIBLE AT TOP (Hidden when Main Track Playlist is active)
+                if (pagerState.currentPage != 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        DiskDeckCard(
+                            deckNumber = 1,
+                            queue = viewModel.disk1Queue,
+                            currentIndex = viewModel.currentDisk1Index.intValue,
+                            isPlaying = viewModel.isPlayingDisk1.value,
+                            isLoading = viewModel.isLoadingDisk1.value,
+                            currentPosition = viewModel.currentPositionDisk1.longValue,
+                            duration = viewModel.durationDisk1.longValue,
+                            cueA = viewModel.cueADisk1.value,
+                            cueB = viewModel.cueBDisk1.value,
+                            peakLevel = viewModel.audioPeakDisk1.floatValue * viewModel.volume1.floatValue,
+                            volume = viewModel.volume1.floatValue,
+                            onVolumeChange = { viewModel.setVolume1(it) },
+                            bass = viewModel.bassDisk1.floatValue,
+                            onBassChange = { viewModel.setEqDisk1(it, viewModel.midDisk1.floatValue, viewModel.trebleDisk1.floatValue) },
+                            mid = viewModel.midDisk1.floatValue,
+                            onMidChange = { viewModel.setEqDisk1(viewModel.bassDisk1.floatValue, it, viewModel.trebleDisk1.floatValue) },
+                            treble = viewModel.trebleDisk1.floatValue,
+                            onTrebleChange = { viewModel.setEqDisk1(viewModel.bassDisk1.floatValue, viewModel.midDisk1.floatValue, it) },
+                            filter = viewModel.filterDisk1.floatValue,
+                            onFilterChange = { viewModel.setFilterDisk1(it) },
+                            pitch = viewModel.pitchDisk1.floatValue,
+                            onPitchChange = { viewModel.setPitchDisk1(it) },
+                            bpm = viewModel.getBpmDisk1(),
+                            onSyncDeck = { viewModel.syncDeck1ToDeck2() },
+                            onBeatJump = { beats -> viewModel.beatJumpDisk1(beats) },
+                            onTogglePlay = { viewModel.togglePlayDisk1() },
+                            onSeekTo = { pos -> viewModel.seekToDisk1(pos) },
+                            onSetCueA = { viewModel.setHotCueA(1) },
+                            onSetCueB = { viewModel.setHotCueB(1) },
+                            onJumpCueA = { viewModel.jumpToCueA(1) },
+                            onJumpCueB = { viewModel.jumpToCueA(1) },
+                            onResetCueA = { viewModel.resetHotCueA(1) },
+                            onResetCueB = { viewModel.resetHotCueB(1) },
+                            onPitchSpinDown = { viewModel.applyPitchSpinDown(1) },
+                            onPitchSpinUp = { viewModel.applyPitchSpinUp(1) },
+                            accentColor = Color(0xFF00E676),
+                            modifier = Modifier.weight(1f)
+                        )
 
-                    DiskDeckCard(
-                        deckNumber = 2,
-                        queue = viewModel.disk2Queue,
-                        currentIndex = viewModel.currentDisk2Index.intValue,
-                        isPlaying = viewModel.isPlayingDisk2.value,
-                        isLoading = viewModel.isLoadingDisk2.value,
-                        currentPosition = viewModel.currentPositionDisk2.longValue,
-                        duration = viewModel.durationDisk2.longValue,
-                        cueA = viewModel.cueADisk2.value,
-                        cueB = viewModel.cueBDisk2.value,
-                        peakLevel = viewModel.audioPeakDisk2.floatValue * viewModel.volume2.floatValue,
-                        volume = viewModel.volume2.floatValue,
-                        onVolumeChange = { viewModel.setVolume2(it) },
-                        bass = viewModel.bassDisk2.floatValue,
-                        onBassChange = { viewModel.setEqDisk2(it, viewModel.midDisk2.floatValue, viewModel.trebleDisk2.floatValue) },
-                        mid = viewModel.midDisk2.floatValue,
-                        onMidChange = { viewModel.setEqDisk2(viewModel.bassDisk2.floatValue, it, viewModel.trebleDisk2.floatValue) },
-                        treble = viewModel.trebleDisk2.floatValue,
-                        onTrebleChange = { viewModel.setEqDisk2(viewModel.bassDisk2.floatValue, viewModel.midDisk2.floatValue, it) },
-                        filter = viewModel.filterDisk2.floatValue,
-                        onFilterChange = { viewModel.setFilterDisk2(it) },
-                        pitch = viewModel.pitchDisk2.floatValue,
-                        onPitchChange = { viewModel.setPitchDisk2(it) },
-                        bpm = viewModel.getBpmDisk2(),
-                        onSyncDeck = { viewModel.syncDeck2ToDeck1() },
-                        onBeatJump = { beats -> viewModel.beatJumpDisk2(beats) },
-                        onTogglePlay = { viewModel.togglePlayDisk2() },
-                        onSeekTo = { pos -> viewModel.seekToDisk2(pos) },
-                        onSetCueA = { viewModel.setHotCueA(2) },
-                        onSetCueB = { viewModel.setHotCueB(2) },
-                        onJumpCueA = { viewModel.jumpToCueA(2) },
-                        onJumpCueB = { viewModel.jumpToCueB(2) },
-                        onResetCueA = { viewModel.resetHotCueA(2) },
-                        onResetCueB = { viewModel.resetHotCueB(2) },
-                        onPitchSpinDown = { viewModel.applyPitchSpinDown(2) },
-                        onPitchSpinUp = { viewModel.applyPitchSpinUp(2) },
-                        accentColor = Color(0xFF2979FF),
-                        modifier = Modifier.weight(1f)
+                        DiskDeckCard(
+                            deckNumber = 2,
+                            queue = viewModel.disk2Queue,
+                            currentIndex = viewModel.currentDisk2Index.intValue,
+                            isPlaying = viewModel.isPlayingDisk2.value,
+                            isLoading = viewModel.isLoadingDisk2.value,
+                            currentPosition = viewModel.currentPositionDisk2.longValue,
+                            duration = viewModel.durationDisk2.longValue,
+                            cueA = viewModel.cueADisk2.value,
+                            cueB = viewModel.cueBDisk2.value,
+                            peakLevel = viewModel.audioPeakDisk2.floatValue * viewModel.volume2.floatValue,
+                            volume = viewModel.volume2.floatValue,
+                            onVolumeChange = { viewModel.setVolume2(it) },
+                            bass = viewModel.bassDisk2.floatValue,
+                            onBassChange = { viewModel.setEqDisk2(it, viewModel.midDisk2.floatValue, viewModel.trebleDisk2.floatValue) },
+                            mid = viewModel.midDisk2.floatValue,
+                            onMidChange = { viewModel.setEqDisk2(viewModel.bassDisk2.floatValue, it, viewModel.trebleDisk2.floatValue) },
+                            treble = viewModel.trebleDisk2.floatValue,
+                            onTrebleChange = { viewModel.setEqDisk2(viewModel.bassDisk2.floatValue, viewModel.midDisk2.floatValue, it) },
+                            filter = viewModel.filterDisk2.floatValue,
+                            onFilterChange = { viewModel.setFilterDisk2(it) },
+                            pitch = viewModel.pitchDisk2.floatValue,
+                            onPitchChange = { viewModel.setPitchDisk2(it) },
+                            bpm = viewModel.getBpmDisk2(),
+                            onSyncDeck = { viewModel.syncDeck2ToDeck1() },
+                            onBeatJump = { beats -> viewModel.beatJumpDisk2(beats) },
+                            onTogglePlay = { viewModel.togglePlayDisk2() },
+                            onSeekTo = { pos -> viewModel.seekToDisk2(pos) },
+                            onSetCueA = { viewModel.setHotCueA(2) },
+                            onSetCueB = { viewModel.setHotCueB(2) },
+                            onJumpCueA = { viewModel.jumpToCueA(2) },
+                            onJumpCueB = { viewModel.jumpToCueA(2) },
+                            onResetCueA = { viewModel.resetHotCueA(2) },
+                            onResetCueB = { viewModel.resetHotCueB(2) },
+                            onPitchSpinDown = { viewModel.applyPitchSpinDown(2) },
+                            onPitchSpinUp = { viewModel.applyPitchSpinUp(2) },
+                            accentColor = Color(0xFF2979FF),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // FIXED Section 2: Master Volume & Crossfader Console Card (ALWAYS FIXED DIRECTLY BELOW BOTH DECKS)
+                    MasterCrossfaderConsoleCard(
+                        masterVolume = viewModel.masterVolume.floatValue,
+                        crossfader = viewModel.crossfader.floatValue,
+                        masterPeak = viewModel.masterAudioPeak.floatValue,
+                        onMasterVolumeChange = { viewModel.setMasterVolume(it) },
+                        onCrossfaderChange = { viewModel.setCrossfader(it) },
+                        isMasterMuted = viewModel.isMasterMuted.value,
+                        onToggleMasterMute = { viewModel.toggleMasterMute() },
+                        isAutomixActive = viewModel.isAutomixActive.value,
+                        onToggleAutomix = { viewModel.toggleAutomix() },
+                        isAutoCrossfading = viewModel.isAutoCrossfading.value,
+                        onTriggerAutoCrossfade = { viewModel.triggerManualAutoCrossfade() },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
-
-                // FIXED Section 2: Master Volume & Crossfader Console Card (ALWAYS FIXED DIRECTLY BELOW BOTH DECKS)
-                MasterCrossfaderConsoleCard(
-                    masterVolume = viewModel.masterVolume.floatValue,
-                    crossfader = viewModel.crossfader.floatValue,
-                    masterPeak = viewModel.masterAudioPeak.floatValue,
-                    onMasterVolumeChange = { viewModel.setMasterVolume(it) },
-                    onCrossfaderChange = { viewModel.setCrossfader(it) },
-                    isMasterMuted = viewModel.isMasterMuted.value,
-                    onToggleMasterMute = { viewModel.toggleMasterMute() },
-                    isAutomixActive = viewModel.isAutomixActive.value,
-                    onToggleAutomix = { viewModel.toggleAutomix() },
-                    isAutoCrossfading = viewModel.isAutoCrossfading.value,
-                    onTriggerAutoCrossfade = { viewModel.triggerManualAutoCrossfade() },
-                    modifier = Modifier.fillMaxWidth()
-                )
 
 
 
@@ -287,19 +334,32 @@ fun YouTubeDjScreen(
                 ) { page ->
                     when (page) {
                         0 -> {
-                            // Page 0: Main Track Playlist & Search (Swipe Right from Queues)
+                            // Page 0: Main Track Playlist (Full screen with Online YouTube & Local Storage toggle)
                             MainTrackPickerCard(
                                 searchQuery = viewModel.searchQuery.value,
                                 searchResults = viewModel.searchResults,
                                 isLoading = viewModel.isLoadingSearch.value,
                                 isLoadingMore = viewModel.isLoadingMoreSearch.value,
                                 hasMore = viewModel.hasMoreSearchResults,
+                                localSearchQuery = viewModel.localSearchQuery.value,
+                                localTracks = viewModel.localTracks,
+                                isLoadingLocal = viewModel.isLoadingLocalTracks.value,
+                                hasPermission = hasAudioPermission,
+                                onRequestPermission = { permissionLauncher.launch(audioPermission) },
                                 disk1Queue = viewModel.disk1Queue,
                                 disk2Queue = viewModel.disk2Queue,
                                 onQueryChange = { viewModel.onSearchQueryChanged(it) },
                                 onLoadMore = { viewModel.loadMoreSearch() },
+                                onLocalQueryChange = { viewModel.onLocalSearchQueryChanged(it) },
+                                onScanDevice = { viewModel.scanDeviceTracks() },
                                 onToggleDisk1 = { video -> viewModel.toggleDisk1(video) },
                                 onToggleDisk2 = { video -> viewModel.toggleDisk2(video) },
+                                onPlayToPausedDeck = { video ->
+                                    viewModel.loadAndPlayTrackToDeck(video)
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                    coroutineScope.launch { pagerState.animateScrollToPage(1) }
+                                },
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -318,6 +378,7 @@ fun YouTubeDjScreen(
                                     onLongClickTrack = { index ->
                                         selectedTrackForOptions = TrackOptionTarget(1, index, viewModel.disk1Queue[index])
                                     },
+                                    onClearQueue = { viewModel.clearQueue(1) },
                                     accentColor = Color(0xFF00E676),
                                     modifier = Modifier
                                         .weight(1f)
@@ -333,6 +394,7 @@ fun YouTubeDjScreen(
                                     onLongClickTrack = { index ->
                                         selectedTrackForOptions = TrackOptionTarget(2, index, viewModel.disk2Queue[index])
                                     },
+                                    onClearQueue = { viewModel.clearQueue(2) },
                                     accentColor = Color(0xFF2979FF),
                                     modifier = Modifier
                                         .weight(1f)
@@ -423,6 +485,13 @@ fun YouTubeDjScreen(
                 onQueryChange = { viewModel.onSearchQueryChanged(it) },
                 onToggleDisk1 = { video -> viewModel.toggleDisk1(video) },
                 onToggleDisk2 = { video -> viewModel.toggleDisk2(video) },
+                onPlayToPausedDeck = { video ->
+                    viewModel.loadAndPlayTrackToDeck(video)
+                    keyboardController?.hide()
+                    focusManager.clearFocus()
+                    showTrackPickerSheet = false
+                    coroutineScope.launch { pagerState.animateScrollToPage(1) }
+                },
                 onDismiss = { showTrackPickerSheet = false }
             )
         }
@@ -453,6 +522,9 @@ fun YouTubeDjScreen(
                 onDelete = {
                     if (target.deckNumber == 1) viewModel.removeFromDisk1(target.index)
                     else viewModel.removeFromDisk2(target.index)
+                },
+                onDownloadAudio = {
+                    viewModel.triggerPermanentDownload(target.video)
                 },
                 onDismiss = { selectedTrackForOptions = null }
             )
@@ -1848,12 +1920,382 @@ fun MainTrackPickerCard(
     isLoading: Boolean,
     isLoadingMore: Boolean = false,
     hasMore: Boolean = false,
+    localSearchQuery: String,
+    localTracks: List<VideoItem>,
+    isLoadingLocal: Boolean,
+    hasPermission: Boolean,
+    onRequestPermission: () -> Unit,
+    disk1Queue: List<VideoItem>,
+    disk2Queue: List<VideoItem>,
+    onQueryChange: (String) -> Unit,
+    onLoadMore: () -> Unit = {},
+    onLocalQueryChange: (String) -> Unit,
+    onScanDevice: () -> Unit,
+    onToggleDisk1: (VideoItem) -> Unit,
+    onToggleDisk2: (VideoItem) -> Unit,
+    onPlayToPausedDeck: (VideoItem) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isLocalMode by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+
+    val filteredLocalTracks = remember(localSearchQuery, localTracks) {
+        if (localSearchQuery.isBlank()) localTracks
+        else localTracks.filter {
+            it.title.contains(localSearchQuery, ignoreCase = true) ||
+            it.uploaderName.contains(localSearchQuery, ignoreCase = true)
+        }
+    }
+
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (isLocalMode) "🎵 Local Playlist (.mp3, .m4a)" else "🎵 Main Track Playlist",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Button(
+                        onClick = { isLocalMode = false },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (!isLocalMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            contentColor = if (!isLocalMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.height(28.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("🌐 YouTube", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Button(
+                        onClick = { isLocalMode = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isLocalMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            contentColor = if (isLocalMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.height(28.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("📱 Local", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    if (isLocalMode) {
+                        IconButton(
+                            onClick = onScanDevice,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Scan",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (!isLocalMode) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = onQueryChange,
+                    placeholder = { Text("Search YouTube songs for DJ mix...") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            } else {
+                OutlinedTextField(
+                    value = localSearchQuery,
+                    onValueChange = onLocalQueryChange,
+                    placeholder = { Text("Search local music (.mp3, .m4a)...") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (localSearchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onLocalQueryChange("") }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+
+            if (!isLocalMode) {
+                if (isLoading) {
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else if (searchResults.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Text("No tracks found. Search songs above!", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                } else {
+                    Box(modifier = Modifier.weight(1f)) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            itemsIndexed(searchResults, key = { index, video -> "${video.id}_$index" }) { _, video ->
+                                val inDisk1 = disk1Queue.any { it.id == video.id }
+                                val inDisk2 = disk2Queue.any { it.id == video.id }
+                                TrackRowItem(
+                                    video = video,
+                                    inDisk1 = inDisk1,
+                                    inDisk2 = inDisk2,
+                                    onToggleDisk1 = { onToggleDisk1(video) },
+                                    onToggleDisk2 = { onToggleDisk2(video) },
+                                    onPlayToPausedDeck = { onPlayToPausedDeck(video) }
+                                )
+                            }
+                        }
+
+                        InfiniteScrollEffect(
+                            listState = listState,
+                            buffer = 5,
+                            enabled = !isLoading && !isLoadingMore && hasMore,
+                            onLoadMore = onLoadMore
+                        )
+                    }
+                }
+            } else {
+                if (!hasPermission) {
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(20.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
+                            Text("Storage Permission Required", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            Text("Device aur memory card se .mp3 aur .m4a gano ko scan karne ke liye permission chahiye.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                            Button(onClick = onRequestPermission, shape = RoundedCornerShape(12.dp)) {
+                                Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Grant Permission & Scan", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                } else if (isLoadingLocal) {
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CircularProgressIndicator()
+                            Text("Scanning memory card & device (.mp3, .m4a)...", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                } else if (filteredLocalTracks.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
+                            Text(if (localTracks.isEmpty()) "No local audio (.mp3, .m4a) found." else "No matching local tracks found.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.Center)
+                            Button(onClick = onScanDevice, shape = RoundedCornerShape(10.dp)) {
+                                Text("Scan Storage Now", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                } else {
+                    Box(modifier = Modifier.weight(1f)) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            itemsIndexed(filteredLocalTracks, key = { index, video -> "${video.id}_$index" }) { _, video ->
+                                val inDisk1 = disk1Queue.any { it.id == video.id }
+                                val inDisk2 = disk2Queue.any { it.id == video.id }
+                                TrackRowItem(
+                                    video = video,
+                                    inDisk1 = inDisk1,
+                                    inDisk2 = inDisk2,
+                                    onToggleDisk1 = { onToggleDisk1(video) },
+                                    onToggleDisk2 = { onToggleDisk2(video) },
+                                    onPlayToPausedDeck = { onPlayToPausedDeck(video) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TrackRowItem(
+    video: VideoItem,
+    inDisk1: Boolean,
+    inDisk2: Boolean,
+    onToggleDisk1: () -> Unit,
+    onToggleDisk2: () -> Unit,
+    onPlayToPausedDeck: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+        ),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onPlayToPausedDeck),
+                contentAlignment = Alignment.Center
+            ) {
+                if (video.thumbnailUrl.isNotEmpty()) {
+                    AsyncImage(
+                        model = video.thumbnailUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = "Play",
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = video.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = video.uploaderName.ifEmpty { "Unknown Artist" },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Button(
+                    onClick = onToggleDisk1,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (inDisk1) Color(0xFF00E676).copy(alpha = 0.25f) else Color(0xFF00E676),
+                        contentColor = if (inDisk1) MaterialTheme.colorScheme.onSurfaceVariant else Color.Black
+                    ),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.height(28.dp),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = if (inDisk1) "✓ D1" else "+ D1",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Button(
+                    onClick = onToggleDisk2,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (inDisk2) Color(0xFF2979FF).copy(alpha = 0.25f) else Color(0xFF2979FF),
+                        contentColor = if (inDisk2) MaterialTheme.colorScheme.onSurfaceVariant else Color.White
+                    ),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.height(28.dp),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = if (inDisk2) "✓ D2" else "+ D2",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MainTrackPickerCard(
+    searchQuery: String,
+    searchResults: List<VideoItem>,
+    isLoading: Boolean,
+    isLoadingMore: Boolean = false,
+    hasMore: Boolean = false,
     disk1Queue: List<VideoItem>,
     disk2Queue: List<VideoItem>,
     onQueryChange: (String) -> Unit,
     onLoadMore: () -> Unit = {},
     onToggleDisk1: (VideoItem) -> Unit,
     onToggleDisk2: (VideoItem) -> Unit,
+    onPlayToPausedDeck: (VideoItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -1928,84 +2370,14 @@ fun MainTrackPickerCard(
                             val inDisk1 = disk1Queue.any { it.id == video.id }
                             val inDisk2 = disk2Queue.any { it.id == video.id }
 
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    AsyncImage(
-                                        model = video.thumbnailUrl,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                    )
-
-                                    Spacer(modifier = Modifier.width(10.dp))
-
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = video.title,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = video.uploaderName ?: "",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Button(
-                                            onClick = { onToggleDisk1(video) },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = if (inDisk1) Color(0xFF00E676).copy(alpha = 0.25f) else Color(0xFF00E676),
-                                                contentColor = if (inDisk1) MaterialTheme.colorScheme.onSurfaceVariant else Color.Black
-                                            ),
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                            modifier = Modifier.height(28.dp),
-                                            shape = RoundedCornerShape(6.dp)
-                                        ) {
-                                            Text(
-                                                text = if (inDisk1) "✓ D1" else "+ D1",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-
-                                        Button(
-                                            onClick = { onToggleDisk2(video) },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = if (inDisk2) Color(0xFF2979FF).copy(alpha = 0.25f) else Color(0xFF2979FF),
-                                                contentColor = if (inDisk2) MaterialTheme.colorScheme.onSurfaceVariant else Color.White
-                                            ),
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                            modifier = Modifier.height(28.dp),
-                                            shape = RoundedCornerShape(6.dp)
-                                        ) {
-                                            Text(
-                                                text = if (inDisk2) "✓ D2" else "+ D2",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                            TrackRowItem(
+                                video = video,
+                                inDisk1 = inDisk1,
+                                inDisk2 = inDisk2,
+                                onToggleDisk1 = { onToggleDisk1(video) },
+                                onToggleDisk2 = { onToggleDisk2(video) },
+                                onPlayToPausedDeck = { onPlayToPausedDeck(video) }
+                            )
                         }
 
                         if (isLoadingMore) {
@@ -2046,6 +2418,7 @@ fun DeckQueueCard(
     isTrackDownloading: (String) -> Boolean = { false },
     onPlayTrack: (Int) -> Unit,
     onLongClickTrack: (Int) -> Unit,
+    onClearQueue: () -> Unit = {},
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
@@ -2059,6 +2432,9 @@ fun DeckQueueCard(
         ),
         label = "BlinkAlpha"
     )
+
+    var lastTapTime by remember { mutableStateOf(0L) }
+    var tapCount by remember { mutableStateOf(0) }
 
     Card(
         modifier = modifier,
@@ -2081,7 +2457,24 @@ fun DeckQueueCard(
                     text = "Deck $deckNumber Queue",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = accentColor
+                    color = accentColor,
+                    modifier = Modifier.pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = {
+                                val now = System.currentTimeMillis()
+                                if (now - lastTapTime < 500) {
+                                    tapCount++
+                                    if (tapCount >= 3) {
+                                        tapCount = 0
+                                        onClearQueue()
+                                    }
+                                } else {
+                                    tapCount = 1
+                                }
+                                lastTapTime = now
+                            }
+                        )
+                    }
                 )
                 Surface(
                     color = accentColor.copy(alpha = 0.2f),
@@ -2186,6 +2579,7 @@ fun MainTrackPickerBottomSheet(
     onQueryChange: (String) -> Unit,
     onToggleDisk1: (VideoItem) -> Unit,
     onToggleDisk2: (VideoItem) -> Unit,
+    onPlayToPausedDeck: (VideoItem) -> Unit,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(
@@ -2252,100 +2646,14 @@ fun MainTrackPickerBottomSheet(
                         val inDisk1 = disk1Queue.any { it.id == video.id }
                         val inDisk2 = disk2Queue.any { it.id == video.id }
 
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                            ),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AsyncImage(
-                                    model = video.thumbnailUrl,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .size(56.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                )
-
-                                Spacer(modifier = Modifier.width(10.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = video.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = video.uploaderName ?: "",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Button(
-                                        onClick = { onToggleDisk1(video) },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (inDisk1) Color(0xFF00E676).copy(alpha = 0.25f) else Color(0xFF00E676),
-                                            contentColor = if (inDisk1) MaterialTheme.colorScheme.onSurfaceVariant else Color.Black
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                        modifier = Modifier.height(28.dp),
-                                        shape = RoundedCornerShape(6.dp)
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (inDisk1) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Check,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(12.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(2.dp))
-                                                Text("Disk 1", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                            } else {
-                                                Text("+ Disk 1", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                            }
-                                        }
-                                    }
-
-                                    Button(
-                                        onClick = { onToggleDisk2(video) },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (inDisk2) Color(0xFF2979FF).copy(alpha = 0.25f) else Color(0xFF2979FF),
-                                            contentColor = if (inDisk2) MaterialTheme.colorScheme.onSurfaceVariant else Color.White
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                        modifier = Modifier.height(28.dp),
-                                        shape = RoundedCornerShape(6.dp)
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (inDisk2) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Check,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(12.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(2.dp))
-                                                Text("Disk 2", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                            } else {
-                                                Text("+ Disk 2", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        TrackRowItem(
+                            video = video,
+                            inDisk1 = inDisk1,
+                            inDisk2 = inDisk2,
+                            onToggleDisk1 = { onToggleDisk1(video) },
+                            onToggleDisk2 = { onToggleDisk2(video) },
+                            onPlayToPausedDeck = { onPlayToPausedDeck(video) }
+                        )
                     }
                 }
             }
@@ -2365,6 +2673,7 @@ fun TrackOptionsMenuBottomSheet(
     onMoveDown: () -> Unit,
     onSendToOtherDeck: () -> Unit,
     onDelete: () -> Unit,
+    onDownloadAudio: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val otherDeckNumber = if (deckNumber == 1) 2 else 1
@@ -2493,6 +2802,27 @@ fun TrackOptionsMenuBottomSheet(
                         onDismiss()
                     }
             )
+
+            // Option 5: Save 128kbps M4A Audio (With Photo)
+            if (!video.id.startsWith("local_")) {
+                ListItem(
+                    headlineContent = { Text("Save 128kbps M4A Audio (With Photo)", fontWeight = FontWeight.Bold) },
+                    supportingContent = { Text("Download M4A track with cover photo to Music/YouTubePro") },
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            onDownloadAudio()
+                            onDismiss()
+                        }
+                )
+            }
 
             // Option 5: Delete / Remove
             ListItem(

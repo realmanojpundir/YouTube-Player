@@ -428,10 +428,11 @@ class PlaybackManager @Inject constructor(
 
     fun playLocal(videoId: String, file: java.io.File, title: String, uploader: String, thumbnail: String?, bundle: StreamBundle? = null) {
         currentBundle = bundle
+        val resolvedArtwork = com.realmanojpundir.youtubepro.utils.LocalArtworkResolver.getArtworkUriForFile(context, file, thumbnail)
         val metadata = MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(uploader)
-            .setArtworkUri(thumbnail?.let { Uri.parse(it) })
+            .setArtworkUri(if (resolvedArtwork.isNotBlank()) Uri.parse(resolvedArtwork) else null)
             .build()
 
         val subtitleConfigs = if (bundle != null) trackManager.createSubtitleConfigs(bundle) else emptyList()

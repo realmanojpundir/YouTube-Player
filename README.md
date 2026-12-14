@@ -16,15 +16,26 @@
 
 Download the APK file for app release:
 
-* 🚀 **[Download Latest Release APK (v1.4.8)](https://github.com/realmanojpundir/YouTube-Player/releases/tag/v1.4.8)**
+* 🚀 **[Download Latest Release APK (v1.4.9)](https://github.com/realmanojpundir/YouTube-Player/releases/tag/v1.4.9)**
 
 ---
 
-# 🚀 YouTube Pro v1.4.8 Release Notes
+# 🚀 YouTube Pro v1.4.9 Release Notes
 
 A fast, private, and feature-rich YouTube client for Android. No ads, no tracking, no data collection.
 
 ---
+
+### 🎧 What's New in v1.4.9
+
+#### 🤖 AI Content Detector
+* **Smart AI Detection:** High-precision detector identifying AI-generated videos, covers, music, and AI channels through smart parsing of metadata, titles, and tags.
+
+#### 🎵 Audio Metadata Tagger
+* **Automatic Tagging:** Embeds rich ID3 metadata tags (Title, Artist, Album, Cover Art) directly into downloaded MP3/M4A audio files for a seamless offline playback experience in any third-party music player.
+
+#### 🎥 Native Media Muxing
+* **Interleaved Muxing:** Native muxing of separate high-quality video and audio streams directly into single MP4/WEBM files with perfect sync.
 
 ### 🎧 What's New in v1.4.8 (Pro DJ Studio Upgrade)
 
@@ -59,6 +70,7 @@ A fast, private, and feature-rich YouTube client for Android. No ads, no trackin
 ## Features
 
 * **Pro YouTube DJ Studio:** Dual virtual turntables, 3-page swipe layout, AI Automix & Auto-Crossfade mode, 4-beat LED pulse counter, Beat-Grid waveform spectrum, BPM Sync, 4-beat Jump, Sound Color Filter (HPF/LPF), Sound FX Pads Grid, and 100% Offline Pre-Caching.
+* **AI Content Detection:** Identifies AI-generated videos and channels to help you filter content.
 * **15-Band Equalizer & Audio DSP:** Custom 15-band equalizer, Environmental Reverb, 3D Surround, Loudness Normalizer, and Voice Enhancer.
 * **Trending Audio Transformations:** Slowed + Reverb, Nightcore, Lo-Fi, and 8D Audio modes.
 * **Deep Links & Share Integration:** Open YouTube links directly or share videos from other apps to play in YouTube Pro.
@@ -66,6 +78,7 @@ A fast, private, and feature-rich YouTube client for Android. No ads, no trackin
 * **Background Playback:** Continue listening with full media controls.
 * **Picture-in-Picture:** Watch videos while using other apps.
 * **MP4 Video & MP3 Audio Downloads:** Download high-quality videos in **MP4** format and audio in **MP3 / M4A** formats for offline listening.
+* **Smart Audio Tagging:** Embeds rich ID3 metadata (titles, artists, cover art) directly into downloaded audio files.
 * **Comments and Replies:** Browse comments and view replies.
 * **Multi-language Subtitles:** Watch content with subtitle support.
 * **Incognito Mode:** Browse without affecting personalized recommendations.
@@ -87,6 +100,8 @@ A fast, private, and feature-rich YouTube client for Android. No ads, no trackin
 |                          | Coil 3             | Image loading and caching                      |
 |                          | NewPipeExtractor   | Stream and metadata extraction                 |
 |                          | OkHttp             | HTTP networking                                |
+| **Data & Metadata**      | Room Database      | Robust local data persistence                  |
+|                          | Jaudiotagger       | Advanced ID3 audio metadata tagging            |
 | **Background DI**        | Hilt (Dagger)      | Dependency injection                           |
 |                          | WorkManager        | Reliable background tasks and downloads        |
 | **Build Tools**          | KSP                | Kotlin Symbol Processing                       |

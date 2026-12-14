@@ -1201,36 +1201,56 @@ private fun PlayerContent(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .background(Color.Black.copy(alpha = 0.85f)),
+                                                .background(Color.Black.copy(alpha = 0.90f)),
                                             contentAlignment = Alignment.Center
                                         ) {
+                                            val audioThumbUrl = uiState.bundle.thumbnailUrl ?: initialThumbnail ?: VideoUtils.getBestThumbnailUrl(videoId)
                                             ThumbnailImage(
                                                 videoId = videoId,
-                                                thumbnailUrl = uiState.bundle.thumbnailUrl ?: initialThumbnail ?: VideoUtils.getBestThumbnailUrl(videoId),
+                                                thumbnailUrl = audioThumbUrl,
                                                 quality = com.realmanojpundir.youtubepro.ui.components.ThumbnailQuality.High,
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .graphicsLayer { alpha = 0.25f },
+                                                    .graphicsLayer { alpha = 0.20f },
                                                 contentScale = ContentScale.Crop
                                             )
                                             Column(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 modifier = Modifier.padding(16.dp)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Headphones,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(36.dp)
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Text(
-                                                    text = "Audio-Only Mode",
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Card(
+                                                    shape = RoundedCornerShape(20.dp),
+                                                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                                                    modifier = Modifier.size(220.dp)
+                                                ) {
+                                                    ThumbnailImage(
+                                                        videoId = videoId,
+                                                        thumbnailUrl = audioThumbUrl,
+                                                        quality = com.realmanojpundir.youtubepro.ui.components.ThumbnailQuality.High,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        contentScale = ContentScale.Crop
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(14.dp))
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Headphones,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = "Audio-Only Mode",
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(10.dp))
                                                 Surface(
                                                     onClick = { onSetAudioOnlyMode(false) },
                                                     shape = CircleShape,

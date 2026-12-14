@@ -6,6 +6,10 @@
 package com.realmanojpundir.youtubepro.ui.screens.dj
 
 import android.content.Context
+import android.content.ContentUris
+import android.provider.MediaStore
+import android.os.Environment
+import java.io.File
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -36,10 +40,13 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.realmanojpundir.youtubepro.data.local.DownloadDao
+import com.realmanojpundir.youtubepro.data.local.DownloadStatus
 import com.realmanojpundir.youtubepro.data.local.PreferencesManager
 import com.realmanojpundir.youtubepro.domain.model.VideoItem
 import com.realmanojpundir.youtubepro.domain.repository.SearchRepository
 import com.realmanojpundir.youtubepro.domain.repository.VideoRepository
+import com.realmanojpundir.youtubepro.domain.usecase.DownloadVideoUseCase
 import com.realmanojpundir.youtubepro.utils.PTLog
 import org.schabi.newpipe.extractor.Page
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,7 +75,9 @@ class YouTubeDjViewModel @Inject constructor(
     private val preferencesManager: PreferencesManager,
     private val dataSourceFactory: DataSource.Factory,
     private val simpleCache: SimpleCache,
-    @param:Named("HttpDataSourceFactory") private val httpDataSourceFactory: DataSource.Factory
+    @param:Named("HttpDataSourceFactory") private val httpDataSourceFactory: DataSource.Factory,
+    private val downloadVideoUseCase: DownloadVideoUseCase,
+    private val downloadDao: DownloadDao
 ) : ViewModel() {
 
     private val gson = Gson()
@@ -200,13 +209,296 @@ class YouTubeDjViewModel @Inject constructor(
     val hasMoreSearchResults: Boolean
         get() = nextPageToken != null
 
+    // Local Track List & Storage Scanner State
+    val localTracks = mutableStateListOf<VideoItem>()
+    val localSearchQuery = mutableStateOf("")
+    val isLoadingLocalTracks = mutableStateOf(false)
+    val localTrackUris = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun onLocalSearchQueryChanged(query: String) {
+        localSearchQuery.value = query
+    }
+
+    private fun extractLocalArtwork(file: File): String {
+        return com.realmanojpundir.youtubepro.utils.LocalArtworkResolver.getArtworkUriForFile(context, file)
+    }
+
+    private fun getYouTubeProDirectories(): List<File> {
+        val dirs = mutableListOf<File>()
+        try {
+            val primaryMusic = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+            dirs.add(File(primaryMusic, "YouTubePro"))
+            dirs.add(primaryMusic)
+        } catch (_: Exception) {}
+
+        try {
+            context.getExternalFilesDir(Environment.DIRECTORY_MUSIC)?.let { dirs.add(it) }
+            context.getExternalFilesDir(null)?.let { dirs.add(it) }
+        } catch (_: Exception) {}
+
+        try {
+            context.getExternalFilesDirs(null)?.forEach { file ->
+                file?.absolutePath?.let { path ->
+                    val storageRoot = path.substringBefore("/Android/data")
+                    if (storageRoot.isNotEmpty()) {
+                        dirs.add(File(storageRoot, "Music/YouTubePro"))
+                        dirs.add(File(storageRoot, "YouTubePro"))
+                        dirs.add(File(storageRoot, "Music"))
+                        dirs.add(File(storageRoot, "Download"))
+                        dirs.add(File(storageRoot, "Downloads"))
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        try {
+            val storageDir = File("/storage")
+            if (storageDir.exists() && storageDir.isDirectory) {
+                storageDir.listFiles()?.forEach { vol ->
+                    if (vol.isDirectory && vol.name != "emulated" && vol.name != "self") {
+                        dirs.add(File(vol, "Music/YouTubePro"))
+                        dirs.add(File(vol, "YouTubePro"))
+                        dirs.add(File(vol, "Music"))
+                        dirs.add(File(vol, "Download"))
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        return dirs.distinctBy { it.absolutePath }
+    }
+
+    fun scanDeviceTracks() {
+        viewModelScope.launch(Dispatchers.IO) {
+            isLoadingLocalTracks.value = true
+            try {
+                val scannedList = mutableListOf<VideoItem>()
+                val scannedIds = mutableSetOf<String>()
+
+                // 1. Scan completed downloads directly from DownloadDao
+                try {
+                    val dbDownloads = downloadDao.getAllDownloadsList()
+                    dbDownloads.forEach { entity ->
+                        if (entity.status == DownloadStatus.COMPLETED && !entity.filePath.isNullOrBlank()) {
+                            val file = File(entity.filePath)
+                            if (file.exists() && file.length() > 0L) {
+                                val isAudio = file.extension.lowercase() in listOf("mp3", "m4a", "aac", "wav", "flac", "ogg") ||
+                                        entity.format?.contains("m4a", true) == true ||
+                                        entity.format?.contains("mp3", true) == true ||
+                                        entity.quality?.contains("kbps", true) == true ||
+                                        entity.videoUrl.isNullOrBlank()
+
+                                if (isAudio) {
+                                    val videoId = "local_file_${file.absolutePath.hashCode()}"
+                                    if (!scannedIds.contains(videoId)) {
+                                        scannedIds.add(videoId)
+                                        localTrackUris[videoId] = file.toURI().toString()
+
+                                        val thumbUrl = com.realmanojpundir.youtubepro.utils.LocalArtworkResolver.getArtworkUriForFile(context, file, entity.thumbnailUrl)
+
+                                        val videoItem = VideoItem(
+                                            id = videoId,
+                                            title = entity.title.ifBlank { file.nameWithoutExtension },
+                                            thumbnailUrl = thumbUrl,
+                                            uploaderName = entity.uploaderName.ifBlank { "YouTubePro Downloads" },
+                                            uploaderUrl = null,
+                                            viewCount = 0L,
+                                            subscriberCount = null,
+                                            uploadDate = null,
+                                            rawUploadDate = file.lastModified(),
+                                            duration = 0L,
+                                            watchProgress = null
+                                        )
+                                        scannedList.add(videoItem)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    PTLog.e("YouTubeDjViewModel", "Error scanning completed downloads from DB", e)
+                }
+
+                // 2. Scan physical directories for .mp3 / .m4a audio files
+                getYouTubeProDirectories().forEach { dir ->
+                    try {
+                        if (!dir.exists()) {
+                            dir.mkdirs()
+                        }
+                        if (dir.exists() && dir.isDirectory) {
+                            dir.listFiles()?.forEach { file ->
+                                val fileName = file.name
+                                if (fileName.startsWith(".") || fileName.contains(".trashed", true) || fileName.contains("trashed", true)) {
+                                    return@forEach
+                                }
+                                val titleName = file.nameWithoutExtension
+                                if (titleName.startsWith(".") || titleName.contains(".trashed", true) || titleName.contains("trashed", true)) {
+                                    return@forEach
+                                }
+                                if (file.isFile && (file.extension.equals("mp3", true) || file.extension.equals("m4a", true) || file.extension.equals("wav", true) || file.extension.equals("aac", true) || file.extension.equals("flac", true) || file.extension.equals("ogg", true))) {
+                                    val videoId = "local_file_${file.absolutePath.hashCode()}"
+                                    if (!scannedIds.contains(videoId)) {
+                                        scannedIds.add(videoId)
+                                        localTrackUris[videoId] = file.toURI().toString()
+
+                                        val thumbUrl = extractLocalArtwork(file)
+
+                                        val videoItem = VideoItem(
+                                            id = videoId,
+                                            title = titleName,
+                                            thumbnailUrl = thumbUrl,
+                                            uploaderName = "YouTubePro Downloads",
+                                            uploaderUrl = null,
+                                            viewCount = 0L,
+                                            subscriberCount = null,
+                                            uploadDate = null,
+                                            rawUploadDate = file.lastModified(),
+                                            duration = 0L,
+                                            watchProgress = null
+                                        )
+                                        scannedList.add(videoItem)
+                                    }
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        PTLog.e("YouTubeDjViewModel", "Error scanning directory ${dir.absolutePath}", e)
+                    }
+                }
+
+                // 3. Query MediaStore Audio Media Provider for system music
+                try {
+                    val projection = arrayOf(
+                        MediaStore.Audio.Media._ID,
+                        MediaStore.Audio.Media.TITLE,
+                        MediaStore.Audio.Media.ARTIST,
+                        MediaStore.Audio.Media.DATA,
+                        MediaStore.Audio.Media.DURATION
+                    )
+                    val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+                    context.contentResolver.query(
+                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                        projection,
+                        selection,
+                        null,
+                        "${MediaStore.Audio.Media.DATE_ADDED} DESC"
+                    )?.use { cursor ->
+                        val dataCol = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
+                        val titleCol = cursor.getColumnIndex(MediaStore.Audio.Media.TITLE)
+                        val artistCol = cursor.getColumnIndex(MediaStore.Audio.Media.ARTIST)
+                        val durCol = cursor.getColumnIndex(MediaStore.Audio.Media.DURATION)
+
+                        while (cursor.moveToNext()) {
+                            if (dataCol != -1) {
+                                val path = cursor.getString(dataCol) ?: continue
+                                val file = File(path)
+                                if (!file.exists() || file.length() == 0L) continue
+
+                                val videoId = "local_file_${file.absolutePath.hashCode()}"
+                                if (!scannedIds.contains(videoId)) {
+                                    scannedIds.add(videoId)
+                                    localTrackUris[videoId] = file.toURI().toString()
+
+                                    val thumbUrl = extractLocalArtwork(file)
+                                    val titleName = if (titleCol != -1) cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: file.nameWithoutExtension else file.nameWithoutExtension
+                                    val artistName = if (artistCol != -1) cursor.getString(artistCol)?.let { if (it == "<unknown>" || it.isBlank()) "Local Music" else it } ?: "Local Music" else "Local Music"
+                                    val dur = if (durCol != -1) cursor.getLong(durCol) else 0L
+
+                                    val videoItem = VideoItem(
+                                        id = videoId,
+                                        title = titleName,
+                                        thumbnailUrl = thumbUrl,
+                                        uploaderName = artistName,
+                                        uploaderUrl = null,
+                                        viewCount = 0L,
+                                        subscriberCount = null,
+                                        uploadDate = null,
+                                        rawUploadDate = file.lastModified(),
+                                        duration = dur / 1000L,
+                                        watchProgress = null
+                                    )
+                                    scannedList.add(videoItem)
+                                }
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    PTLog.e("YouTubeDjViewModel", "Error querying MediaStore for local audio", e)
+                }
+
+                withContext(Dispatchers.Main) {
+                    localTracks.clear()
+                    localTracks.addAll(scannedList)
+                    snackbarMessage.value = "Scanned ${scannedList.size} songs from local storage 🎵"
+                }
+            } catch (e: Exception) {
+                PTLog.e("YouTubeDjViewModel", "Error scanning local tracks", e)
+                withContext(Dispatchers.Main) {
+                    snackbarMessage.value = "Error scanning local tracks: ${e.localizedMessage}"
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    isLoadingLocalTracks.value = false
+                }
+            }
+        }
+    }
+
     init {
         updateVolumeLevels()
         setupPlayerListeners()
         loadDefaultMainTracks()
+        scanDeviceTracks()
         startPositionTracker()
         restoreSavedQueues()
         restoreCustomFxList()
+        observeDownloads()
+    }
+
+    private fun observeDownloads() {
+        viewModelScope.launch {
+            try {
+                val completedList = withContext(Dispatchers.IO) { downloadDao.getAllDownloadsList() }
+                withContext(Dispatchers.Main) {
+                    completedList.forEach { entity ->
+                        if (entity.status == DownloadStatus.COMPLETED && File(entity.filePath).exists()) {
+                            if (!cachedVideoIds.contains(entity.videoId)) {
+                                cachedVideoIds.add(entity.videoId)
+                            }
+                        }
+                    }
+                }
+
+                downloadDao.getAllDownloads().collect { downloads ->
+                    val activeIds = downloads.filter { 
+                        it.status == DownloadStatus.DOWNLOADING || 
+                        it.status == DownloadStatus.WAITING || 
+                        it.status == DownloadStatus.PENDING 
+                    }.map { it.videoId }
+
+                    val completedIds = downloads.filter { 
+                        it.status == DownloadStatus.COMPLETED && File(it.filePath).exists()
+                    }.map { it.videoId }
+
+                    withContext(Dispatchers.Main) {
+                        activeIds.forEach { id ->
+                            if (!downloadingVideoIds.contains(id)) {
+                                downloadingVideoIds.add(id)
+                            }
+                        }
+                        downloadingVideoIds.removeAll { id -> !activeIds.contains(id) && !cachingJobMap.containsKey(id) }
+
+                        completedIds.forEach { id ->
+                            if (!cachedVideoIds.contains(id)) {
+                                cachedVideoIds.add(id)
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                PTLog.e("YouTubeDjViewModel", "Error observing downloads in DJ Studio", e)
+            }
+        }
     }
 
     private fun restoreSavedQueues() {
@@ -1383,6 +1675,24 @@ class YouTubeDjViewModel @Inject constructor(
         }
     }
 
+    fun clearQueue(deckNumber: Int) {
+        viewModelScope.launch(Dispatchers.Main) {
+            if (deckNumber == 1) {
+                disk1Queue.clear()
+                currentDisk1Index.intValue = 0
+                try { playerDisk1.stop(); playerDisk1.clearMediaItems() } catch (_: Exception) {}
+                persistQueues()
+                snackbarMessage.value = "Deck 1 Queue Cleared 🗑️"
+            } else {
+                disk2Queue.clear()
+                currentDisk2Index.intValue = 0
+                try { playerDisk2.stop(); playerDisk2.clearMediaItems() } catch (_: Exception) {}
+                persistQueues()
+                snackbarMessage.value = "Deck 2 Queue Cleared 🗑️"
+            }
+        }
+    }
+
     fun toggleAutomix() {
         isAutomixActive.value = !isAutomixActive.value
         snackbarMessage.value = if (isAutomixActive.value) "🤖 AI Automix Mode Enabled" else "AI Automix Mode Disabled"
@@ -1511,6 +1821,7 @@ class YouTubeDjViewModel @Inject constructor(
         disk1Queue.add(video)
         persistQueues()
         triggerBackgroundCache(video)
+        triggerPermanentDownload(video)
         if (disk1Queue.size == 1) {
             loadAndPlayDisk1(0)
         } else {
@@ -1523,6 +1834,7 @@ class YouTubeDjViewModel @Inject constructor(
         disk2Queue.add(video)
         persistQueues()
         triggerBackgroundCache(video)
+        triggerPermanentDownload(video)
         if (disk2Queue.size == 1) {
             loadAndPlayDisk2(0)
         } else {
@@ -1577,8 +1889,68 @@ class YouTubeDjViewModel @Inject constructor(
         return cachedVideoIds.contains(videoId)
     }
 
+    fun triggerPermanentDownload(video: VideoItem) {
+        if (video.id.startsWith("local_")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                withContext(Dispatchers.Main) {
+                    if (!downloadingVideoIds.contains(video.id)) {
+                        downloadingVideoIds.add(video.id)
+                    }
+                }
+
+                val effectiveThumb = if (video.thumbnailUrl.isNotBlank()) {
+                    video.thumbnailUrl
+                } else {
+                    com.realmanojpundir.youtubepro.utils.VideoUtils.getBestThumbnailUrl(video.id)
+                }
+
+                val bundle = try { videoRepository.getStreamBundle(video.id) } catch (_: Exception) { null }
+
+                // Find 128kbps M4A audio stream specifically (same as YouTube Pro audio download)
+                val m4aStream = bundle?.audioStreams?.find { 
+                    it.format.contains("m4a", ignoreCase = true) || it.format.contains("aac", ignoreCase = true)
+                } ?: bundle?.audioStreams?.find { 
+                    it.quality.contains("128", ignoreCase = true) 
+                } ?: bundle?.audioStreams?.firstOrNull()
+
+                val audioUrl = m4aStream?.url ?: bundle?.bestAudioStreamUrl
+
+                if (audioUrl.isNullOrBlank()) {
+                    PTLog.w("YouTubeDjViewModel", "No audio stream available for ${video.title}")
+                    withContext(Dispatchers.Main) {
+                        downloadingVideoIds.remove(video.id)
+                        snackbarMessage.value = "Audio stream not available for download"
+                    }
+                    return@launch
+                }
+
+                val qualityLabel = m4aStream?.quality?.takeIf { it.isNotBlank() } ?: "128 kbps (M4A)"
+
+                downloadVideoUseCase(
+                    videoId = video.id,
+                    url = null, // CRITICAL: pass null so startDownload & VideoDownloadService process strictly as AUDIO-ONLY download
+                    title = video.title,
+                    thumbnailUrl = effectiveThumb,
+                    uploaderName = video.uploaderName,
+                    quality = qualityLabel,
+                    format = "m4a",
+                    audioUrl = audioUrl
+                )
+                withContext(Dispatchers.Main) {
+                    snackbarMessage.value = "Downloading 128kbps M4A audio with photo: ${video.title} 📥"
+                }
+            } catch (e: Exception) {
+                PTLog.e("YouTubeDjViewModel", "Error triggering device download for DJ track: ${video.title}", e)
+                withContext(Dispatchers.Main) {
+                    downloadingVideoIds.remove(video.id)
+                }
+            }
+        }
+    }
+
     fun triggerBackgroundCache(video: VideoItem) {
-        if (cachingJobMap.containsKey(video.id) || cachedVideoIds.contains(video.id)) return
+        if (video.id.startsWith("local_") || cachingJobMap.containsKey(video.id) || cachedVideoIds.contains(video.id)) return
         val job = viewModelScope.launch(Dispatchers.IO) {
             try {
                 withContext(Dispatchers.Main) {
@@ -1719,6 +2091,47 @@ class YouTubeDjViewModel @Inject constructor(
             isLoadingDisk1.value = true
             viewModelScope.launch {
                 try {
+                    val downloadedEntity = withContext(Dispatchers.IO) { downloadDao.getDownloadById(video.id) }
+                    val downloadedFile = downloadedEntity?.filePath?.let { File(it) }?.takeIf { it.exists() }
+                    val localUriStr = localTrackUris[video.id]
+
+                    if (downloadedFile != null || localUriStr != null || video.id.startsWith("local_")) {
+                        val file = downloadedFile ?: if (localUriStr != null && localUriStr.startsWith("file://")) File(Uri.parse(localUriStr).path ?: "") else null
+                        val artworkUriStr = if (file != null) {
+                            com.realmanojpundir.youtubepro.utils.LocalArtworkResolver.getArtworkUriForFile(context, file, video.thumbnailUrl)
+                        } else video.thumbnailUrl
+
+                        if (artworkUriStr.isNotBlank() && video.thumbnailUrl != artworkUriStr) {
+                            disk1Queue[index] = video.copy(thumbnailUrl = artworkUriStr)
+                        }
+
+                        val playUri = when {
+                            downloadedFile != null -> Uri.fromFile(downloadedFile)
+                            localUriStr != null -> Uri.parse(localUriStr)
+                            else -> Uri.parse(video.id.removePrefix("local_").let {
+                                ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it.toLong()).toString()
+                            })
+                        }
+
+                        val mediaItem = MediaItem.Builder()
+                            .setUri(playUri)
+                            .setMediaId(video.id)
+                            .setMediaMetadata(
+                                MediaMetadata.Builder()
+                                    .setTitle(video.title)
+                                    .setArtist(video.uploaderName)
+                                    .setArtworkUri(if (artworkUriStr.isNotBlank()) Uri.parse(artworkUriStr) else null)
+                                    .build()
+                            )
+                            .build()
+                        withContext(Dispatchers.Main) {
+                            playerDisk1.setMediaItem(mediaItem)
+                            playerDisk1.prepare()
+                            playerDisk1.play()
+                        }
+                        return@launch
+                    }
+
                     val bundle = videoRepository.getStreamBundle(video.id)
                     val streamUrl = bundle.bestAudioStreamUrl
                         ?: bundle.videoStreams.firstOrNull()?.url
@@ -1730,7 +2143,7 @@ class YouTubeDjViewModel @Inject constructor(
                                 MediaMetadata.Builder()
                                     .setTitle(video.title)
                                     .setArtist(video.uploaderName)
-                                    .setArtworkUri(android.net.Uri.parse(video.thumbnailUrl))
+                                    .setArtworkUri(if (video.thumbnailUrl.isNotBlank()) Uri.parse(video.thumbnailUrl) else null)
                                     .build()
                             )
                             .build()
@@ -1756,6 +2169,47 @@ class YouTubeDjViewModel @Inject constructor(
             isLoadingDisk2.value = true
             viewModelScope.launch {
                 try {
+                    val downloadedEntity = withContext(Dispatchers.IO) { downloadDao.getDownloadById(video.id) }
+                    val downloadedFile = downloadedEntity?.filePath?.let { File(it) }?.takeIf { it.exists() }
+                    val localUriStr = localTrackUris[video.id]
+
+                    if (downloadedFile != null || localUriStr != null || video.id.startsWith("local_")) {
+                        val file = downloadedFile ?: if (localUriStr != null && localUriStr.startsWith("file://")) File(Uri.parse(localUriStr).path ?: "") else null
+                        val artworkUriStr = if (file != null) {
+                            com.realmanojpundir.youtubepro.utils.LocalArtworkResolver.getArtworkUriForFile(context, file, video.thumbnailUrl)
+                        } else video.thumbnailUrl
+
+                        if (artworkUriStr.isNotBlank() && video.thumbnailUrl != artworkUriStr) {
+                            disk2Queue[index] = video.copy(thumbnailUrl = artworkUriStr)
+                        }
+
+                        val playUri = when {
+                            downloadedFile != null -> Uri.fromFile(downloadedFile)
+                            localUriStr != null -> Uri.parse(localUriStr)
+                            else -> Uri.parse(video.id.removePrefix("local_").let {
+                                ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it.toLong()).toString()
+                            })
+                        }
+
+                        val mediaItem = MediaItem.Builder()
+                            .setUri(playUri)
+                            .setMediaId(video.id)
+                            .setMediaMetadata(
+                                MediaMetadata.Builder()
+                                    .setTitle(video.title)
+                                    .setArtist(video.uploaderName)
+                                    .setArtworkUri(if (artworkUriStr.isNotBlank()) Uri.parse(artworkUriStr) else null)
+                                    .build()
+                            )
+                            .build()
+                        withContext(Dispatchers.Main) {
+                            playerDisk2.setMediaItem(mediaItem)
+                            playerDisk2.prepare()
+                            playerDisk2.play()
+                        }
+                        return@launch
+                    }
+
                     val bundle = videoRepository.getStreamBundle(video.id)
                     val streamUrl = bundle.bestAudioStreamUrl
                         ?: bundle.videoStreams.firstOrNull()?.url
@@ -1767,7 +2221,7 @@ class YouTubeDjViewModel @Inject constructor(
                                 MediaMetadata.Builder()
                                     .setTitle(video.title)
                                     .setArtist(video.uploaderName)
-                                    .setArtworkUri(android.net.Uri.parse(video.thumbnailUrl))
+                                    .setArtworkUri(if (video.thumbnailUrl.isNotBlank()) Uri.parse(video.thumbnailUrl) else null)
                                     .build()
                             )
                             .build()
@@ -1783,6 +2237,40 @@ class YouTubeDjViewModel @Inject constructor(
                     isLoadingDisk2.value = false
                 }
             }
+        }
+    }
+
+    fun loadAndPlayTrackToDeck(video: VideoItem) {
+        val targetDeck = if (!isPlayingDisk1.value) {
+            1
+        } else if (!isPlayingDisk2.value) {
+            2
+        } else {
+            1
+        }
+
+        if (targetDeck == 1) {
+            var index = disk1Queue.indexOfFirst { it.id == video.id }
+            if (index == -1) {
+                disk1Queue.add(video)
+                index = disk1Queue.size - 1
+            }
+            currentDisk1Index.intValue = index
+            persistQueues()
+            triggerBackgroundCache(video)
+            loadAndPlayDisk1(index)
+            snackbarMessage.value = "Playing on Deck 1"
+        } else {
+            var index = disk2Queue.indexOfFirst { it.id == video.id }
+            if (index == -1) {
+                disk2Queue.add(video)
+                index = disk2Queue.size - 1
+            }
+            currentDisk2Index.intValue = index
+            persistQueues()
+            triggerBackgroundCache(video)
+            loadAndPlayDisk2(index)
+            snackbarMessage.value = "Playing on Deck 2"
         }
     }
 

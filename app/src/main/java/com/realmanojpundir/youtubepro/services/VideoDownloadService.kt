@@ -15,6 +15,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
+import android.os.Environment
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.realmanojpundir.youtubepro.data.local.MissionDao
@@ -32,6 +33,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import okhttp3.OkHttpClient
 import java.io.File
+import java.net.URL
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -98,22 +100,49 @@ class VideoDownloadService : Service() {
                 
                 updateNotification(missionId, "Preparing...", 0)
                 
+                val isAudioOnlyMission = mission.format?.contains("m4a", ignoreCase = true) == true ||
+                        mission.format?.contains("aac", ignoreCase = true) == true ||
+                        mission.format?.contains("mp3", ignoreCase = true) == true ||
+                        mission.format?.contains("audio", ignoreCase = true) == true ||
+                        mission.quality?.contains("kbps", ignoreCase = true) == true ||
+                        mission.quality?.equals("audio", ignoreCase = true) == true
+
+                val needsResolution = if (isAudioOnlyMission) {
+                    mission.audioUrl.isNullOrBlank()
+                } else {
+                    mission.videoUrl.isNullOrBlank() || (!mission.subtitleLanguage.isNullOrBlank() && mission.subtitleUrl.isNullOrBlank())
+                }
+
                 // Resolve Metadata if URLs are missing (common for playlist downloads or retries)
-                if (mission.videoUrl.isNullOrBlank() || (!mission.subtitleLanguage.isNullOrBlank() && mission.subtitleUrl.isNullOrBlank())) {
-                    PTLog.d("VideoDownloadService", "Mission ${mission.videoId} missing URLs, resolving...")
-                    val metadata = fetchStreamMetadata(mission.videoId, mission.quality, mission.subtitleLanguage, forceRefresh = false)
-                        ?: fetchStreamMetadata(mission.videoId, mission.quality, mission.subtitleLanguage, forceRefresh = true)
+                if (needsResolution) {
+                    PTLog.d("VideoDownloadService", "Mission ${mission.videoId} missing URLs, resolving (isAudio: $isAudioOnlyMission)...")
+                    val metadata = if (isAudioOnlyMission) {
+                        fetchAudioStreamMetadata(mission.videoId, forceRefresh = false)
+                            ?: fetchAudioStreamMetadata(mission.videoId, forceRefresh = true)
+                    } else {
+                        fetchStreamMetadata(mission.videoId, mission.quality, mission.subtitleLanguage, forceRefresh = false)
+                            ?: fetchStreamMetadata(mission.videoId, mission.quality, mission.subtitleLanguage, forceRefresh = true)
+                    }
+
                     if (metadata != null) {
-                        val resolvedExtension = if (metadata.format.contains("webm", ignoreCase = true)) "webm" else "mp4"
-                        val newFilePath = File(getExternalFilesDir(null), "${mission.videoId}.$resolvedExtension").absolutePath
+                        val resolvedExtension = if (isAudioOnlyMission) "m4a" else if (metadata.format.contains("webm", ignoreCase = true)) "webm" else "mp4"
+                        
+                        val defaultMusicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "YouTubePro").apply { if (!exists()) mkdirs() }
+                        val cleanTitle = mission.title.replace(Regex("[\\\\/:*?\"<>|]"), "").trim().ifEmpty { mission.videoId }
+                        val newFilePath = if (isAudioOnlyMission) {
+                            File(defaultMusicDir, "$cleanTitle.$resolvedExtension").absolutePath
+                        } else {
+                            mission.outputFilePath ?: File(getExternalFilesDir(null), "${mission.videoId}.$resolvedExtension").absolutePath
+                        }
+
                         val resolvedSubtitleUrl = metadata.subtitleUrl ?: mission.subtitleUrl
                         val resolvedSubtitleLang = metadata.subtitleLanguage ?: mission.subtitleLanguage
                         val resolvedSubtitlePath = if (!resolvedSubtitleUrl.isNullOrBlank()) {
-                            mission.subtitlePath ?: File(getExternalFilesDir(null), "${mission.videoId}_${resolvedSubtitleLang ?: "en"}.vtt").absolutePath
+                            mission.subtitlePath ?: File(defaultMusicDir, "${mission.videoId}_${resolvedSubtitleLang ?: "en"}.vtt").absolutePath
                         } else mission.subtitlePath
 
                         mission = mission.copy(
-                            videoUrl = metadata.videoUrl,
+                            videoUrl = if (isAudioOnlyMission) "" else metadata.videoUrl,
                             audioUrl = metadata.audioUrl,
                             format = metadata.format,
                             quality = metadata.quality,
@@ -127,7 +156,7 @@ class VideoDownloadService : Service() {
                         // Sync with main download table for UI consistency and offline playback
                         downloadDao.getDownloadById(mission.videoId)?.let { download ->
                             downloadDao.updateDownload(download.copy(
-                                videoUrl = metadata.videoUrl,
+                                videoUrl = if (isAudioOnlyMission) "" else metadata.videoUrl,
                                 audioUrl = metadata.audioUrl,
                                 format = metadata.format,
                                 quality = metadata.quality,
@@ -136,7 +165,7 @@ class VideoDownloadService : Service() {
                                 subtitleLanguage = resolvedSubtitleLang
                             ))
                         }
-                    } else if (mission.videoUrl.isNullOrBlank()) {
+                    } else if (if (isAudioOnlyMission) mission.audioUrl.isNullOrBlank() else mission.videoUrl.isNullOrBlank()) {
                         throw java.io.IOException("Failed to resolve stream metadata")
                     }
                 }
@@ -160,14 +189,29 @@ class VideoDownloadService : Service() {
                     try {
                         PTLog.w("VideoDownloadService", "URL expired for mission $missionId, forcing refresh and retrying...")
                         val mission = missionDao.getMissionById(missionId) ?: throw e
-                        val metadata = fetchStreamMetadata(mission.videoId, mission.quality, mission.subtitleLanguage, forceRefresh = true) ?: throw e
+                        val isAudioMission = mission.videoUrl.isNullOrBlank() || 
+                                mission.format?.contains("m4a", true) == true || 
+                                mission.format?.contains("aac", true) == true || 
+                                mission.format?.contains("mp3", true) == true || 
+                                mission.format?.contains("audio", true) == true || 
+                                mission.quality?.contains("kbps", true) == true ||
+                                mission.quality?.equals("audio", true) == true
+
+                        val metadata = if (isAudioMission) {
+                            fetchAudioStreamMetadata(mission.videoId, forceRefresh = true) ?: throw e
+                        } else {
+                            fetchStreamMetadata(mission.videoId, mission.quality, mission.subtitleLanguage, forceRefresh = true) ?: throw e
+                        }
                         
-                        val resolvedExtension = if (metadata.format.contains("webm", ignoreCase = true)) "webm" else "mp4"
-                        val newFilePath = File(getExternalFilesDir(null), "${mission.videoId}.$resolvedExtension").absolutePath
+                        val resolvedExtension = if (metadata.format.contains("webm", ignoreCase = true)) "webm" else if (isAudioMission) "m4a" else "mp4"
+                        val defaultMusicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "YouTubePro").apply { if (!exists()) mkdirs() }
+                        val cleanTitle = mission.title.replace(Regex("[\\\\/:*?\"<>|]"), "").trim().ifEmpty { mission.videoId }
+                        val newFilePath = mission.outputFilePath ?: File(defaultMusicDir, "$cleanTitle.$resolvedExtension").absolutePath
+                        
                         val resolvedSubtitleUrl = metadata.subtitleUrl ?: mission.subtitleUrl
                         val resolvedSubtitleLang = metadata.subtitleLanguage ?: mission.subtitleLanguage
                         val resolvedSubtitlePath = if (!resolvedSubtitleUrl.isNullOrBlank()) {
-                            mission.subtitlePath ?: File(getExternalFilesDir(null), "${mission.videoId}_${resolvedSubtitleLang ?: "en"}.vtt").absolutePath
+                            mission.subtitlePath ?: File(defaultMusicDir, "${mission.videoId}_${resolvedSubtitleLang ?: "en"}.vtt").absolutePath
                         } else mission.subtitlePath
 
                         if (mission.format != metadata.format) {
@@ -267,24 +311,31 @@ class VideoDownloadService : Service() {
     private suspend fun executeDownload(missionId: Long, mission: com.realmanojpundir.youtubepro.data.local.DownloadMissionEntity) {
         updateNotification(missionId, "Fetching size...", 0)
         
-        val videoUrl = mission.videoUrl ?: throw Exception("Video URL is null")
-        val isAudioOnly = mission.format?.contains("mp3", ignoreCase = true) == true || mission.quality?.contains("kbps", ignoreCase = true) == true
+        val isAudioOnly = mission.videoUrl.isNullOrBlank() || 
+                mission.format?.contains("mp3", ignoreCase = true) == true || 
+                mission.format?.contains("m4a", ignoreCase = true) == true || 
+                mission.format?.contains("aac", ignoreCase = true) == true || 
+                mission.format?.contains("audio", ignoreCase = true) == true || 
+                mission.quality?.contains("kbps", ignoreCase = true) == true ||
+                mission.quality?.equals("audio", ignoreCase = true) == true
+
+        val videoUrl = mission.videoUrl
+        val downloadAudioUrl = mission.audioUrl ?: if (isAudioOnly) videoUrl else null
+
+        if (videoUrl.isNullOrBlank() && downloadAudioUrl.isNullOrBlank()) {
+            throw Exception("No valid download URL available for video or audio")
+        }
         
         // Fetch sizes upfront
-        val totalVideoSizeRemote = if (!isAudioOnly) {
+        val totalVideoSizeRemote = if (!isAudioOnly && !videoUrl.isNullOrBlank()) {
             val size = downloader.getFileSize(videoUrl)
             if (size == -403L) throw ExpiredUrlException()
             if (size <= 0) throw Exception("Failed to probe video size")
             size
         } else 0L
         
-        val totalAudioSizeRemote = mission.audioUrl?.let { 
-            val size = downloader.getFileSize(it)
-            if (size == -403L) throw ExpiredUrlException()
-            if (size <= 0) throw Exception("Failed to probe audio size")
-            size
-        } ?: if (isAudioOnly) {
-            val size = downloader.getFileSize(videoUrl)
+        val totalAudioSizeRemote = if (downloadAudioUrl != null) {
+            val size = downloader.getFileSize(downloadAudioUrl)
             if (size == -403L) throw ExpiredUrlException()
             if (size <= 0) throw Exception("Failed to probe audio size")
             size
@@ -300,7 +351,7 @@ class VideoDownloadService : Service() {
         
         // 1. Download Video
         val videoSize = try {
-            if (!isAudioOnly) {
+            if (!isAudioOnly && !videoUrl.isNullOrBlank()) {
                 downloader.download(videoUrl, videoFile, missionId, ChunkType.VIDEO) { progress ->
                     val currentTime = System.currentTimeMillis()
                     val lastUpdate = lastUpdateMap[missionId] ?: 0L
@@ -324,7 +375,6 @@ class VideoDownloadService : Service() {
 
         // 2. Download Audio if available
         var audioSize = 0L
-        val downloadAudioUrl = mission.audioUrl ?: if (isAudioOnly) videoUrl else null
         if (downloadAudioUrl != null) {
             audioSize = try {
                 downloader.download(downloadAudioUrl, audioFile, missionId, ChunkType.AUDIO) { progress ->
@@ -387,8 +437,53 @@ class VideoDownloadService : Service() {
             }
         }
 
+        // 5. Download & Embed Thumbnail Artwork for Audio Files
+        val isAudioFile = isAudioOnly || finalFile.extension.lowercase() in listOf("m4a", "mp3", "aac", "flac", "webm", "ogg", "opus")
+        if (isAudioFile) {
+            try {
+                val downloadEntity = downloadDao.getDownloadById(mission.videoId)
+                val thumbUrl = downloadEntity?.thumbnailUrl?.ifBlank { null }
+                    ?: com.realmanojpundir.youtubepro.utils.VideoUtils.getBestThumbnailUrl(mission.videoId)
+                if (thumbUrl.isNotBlank()) {
+                    val imageBytes = withContext(Dispatchers.IO) {
+                        try {
+                            val request = okhttp3.Request.Builder().url(thumbUrl).build()
+                            val resp = okHttpClient.newCall(request).execute()
+                            if (resp.isSuccessful) resp.body.bytes() else null
+                        } catch (_: Exception) {
+                            try { URL(thumbUrl).readBytes() } catch (_: Exception) { null }
+                        }
+                    }
+
+                    val artist = downloadEntity?.uploaderName?.ifBlank { null } ?: "YouTube Pro"
+                    val localArtUri = com.realmanojpundir.youtubepro.utils.AudioMetadataTagger.embedAudioMetadata(
+                        context = applicationContext,
+                        audioFile = finalFile,
+                        title = mission.title,
+                        artist = artist,
+                        rawImageBytes = imageBytes
+                    )
+
+                    if (localArtUri.isNotBlank() && downloadEntity != null) {
+                        downloadDao.updateDownload(downloadEntity.copy(thumbnailUrl = localArtUri))
+                    }
+                }
+            } catch (e: Exception) {
+                PTLog.e("VideoDownloadService", "Error processing thumbnail embedding for audio file", e)
+            }
+        }
+
         missionDao.updateMission(mission.copy(totalBytes = finalTotal, status = MissionStatus.COMPLETED))
         downloadDao.updateProgress(mission.videoId, DownloadStatus.COMPLETED, finalTotal, finalTotal)
+
+        android.media.MediaScannerConnection.scanFile(
+            applicationContext,
+            arrayOf(mission.outputFilePath),
+            null
+        ) { path, uri ->
+            PTLog.d("VideoDownloadService", "Scanned completed download into MediaStore: $path -> $uri")
+        }
+
         updateNotification(missionId, "Download complete", 100, true)
     }
 
@@ -418,6 +513,31 @@ class VideoDownloadService : Service() {
         val subtitleUrl: String? = null,
         val subtitleLanguage: String? = null
     )
+
+    private suspend fun fetchAudioStreamMetadata(
+        videoId: String,
+        forceRefresh: Boolean = false
+    ): StreamMetadata? {
+        return try {
+            val bundle = videoRepository.getStreamBundle(videoId, forceRefresh = forceRefresh)
+            val m4aStream = bundle.audioStreams.find { 
+                it.format.contains("m4a", ignoreCase = true) || it.format.contains("aac", ignoreCase = true)
+            } ?: bundle.audioStreams.find { 
+                it.quality.contains("128", ignoreCase = true) 
+            } ?: bundle.audioStreams.firstOrNull()
+
+            val audioUrl = m4aStream?.url ?: bundle.bestAudioStreamUrl ?: return null
+            StreamMetadata(
+                videoUrl = "",
+                audioUrl = audioUrl,
+                format = "m4a",
+                quality = m4aStream?.quality?.takeIf { it.isNotBlank() } ?: "128 kbps (M4A)"
+            )
+        } catch (e: Exception) {
+            PTLog.e("VideoDownloadService", "Failed to fetch audio metadata for $videoId", e)
+            null
+        }
+    }
 
     private suspend fun fetchStreamMetadata(
         videoId: String,

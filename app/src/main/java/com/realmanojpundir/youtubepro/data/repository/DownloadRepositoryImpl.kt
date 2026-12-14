@@ -21,9 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.io.File
-import org.jaudiotagger.audio.AudioFileIO
-import org.jaudiotagger.tag.FieldKey
-import org.jaudiotagger.tag.images.StandardArtwork
 import java.net.URL
 import javax.inject.Inject
 
@@ -81,18 +78,30 @@ class DownloadRepositoryImpl @Inject constructor(
         subtitleUrl: String?,
         subtitleLanguage: String?
     ) {
+        val isAudioOnlyFormat = format?.contains("m4a", ignoreCase = true) == true ||
+                format?.contains("aac", ignoreCase = true) == true ||
+                format?.contains("mp3", ignoreCase = true) == true ||
+                format?.contains("audio", ignoreCase = true) == true ||
+                quality?.contains("kbps", ignoreCase = true) == true ||
+                quality?.equals("audio", ignoreCase = true) == true ||
+                (url.isNullOrBlank() && !audioUrl.isNullOrBlank())
+
         val extension = when {
-            format?.contains("mp3", ignoreCase = true) == true || quality?.contains("kbps", ignoreCase = true) == true -> "m4a" // Save as m4a because YouTube provides AAC
+            isAudioOnlyFormat -> "m4a"
             format?.contains("webm", ignoreCase = true) == true -> "webm"
-            url.isNullOrBlank() && !audioUrl.isNullOrBlank() -> "m4a"
             else -> "mp4"
         }
-        val filePath = File(context.getExternalFilesDir(null), "$videoId.$extension").absolutePath
+        val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "YouTubePro")
+        if (!musicDir.exists()) {
+            musicDir.mkdirs()
+        }
+        val cleanTitle = title.replace(Regex("[\\\\/:*?\"<>|]"), "").trim().ifEmpty { videoId }
+        val filePath = File(musicDir, "$cleanTitle.$extension").absolutePath
         val subtitlePath = if (!subtitleUrl.isNullOrBlank()) {
             val lang = subtitleLanguage ?: "en"
             val (_, mimeType) = com.realmanojpundir.youtubepro.utils.CaptionTrackResolver.normalizeSubtitleUrl(subtitleUrl)
             val subExt = if (mimeType == androidx.media3.common.MimeTypes.APPLICATION_TTML) "ttml" else "vtt"
-            File(context.getExternalFilesDir(null), "${videoId}_$lang.$subExt").absolutePath
+            File(musicDir, "${videoId}_$lang.$subExt").absolutePath
         } else null
 
         val entity = DownloadEntity(
@@ -329,14 +338,27 @@ class DownloadRepositoryImpl @Inject constructor(
                 downloadDao.updateDownload(entity.copy(filePath = file.absolutePath))
             }
 
-            val isAudio = file.extension.equals("mp3", true) || file.extension.equals("m4a", true) || entity.format?.contains("mp3", true) == true || entity.quality?.contains("kbps", true) == true
+            val isAudio = file.extension.equals("mp3", true) || 
+                    file.extension.equals("m4a", true) || 
+                    file.extension.equals("aac", true) || 
+                    file.extension.equals("flac", true) || 
+                    file.extension.equals("wav", true) || 
+                    file.extension.equals("ogg", true) || 
+                    entity.format?.contains("m4a", true) == true || 
+                    entity.format?.contains("aac", true) == true || 
+                    entity.format?.contains("mp3", true) == true || 
+                    entity.format?.contains("audio", true) == true || 
+                    entity.quality?.contains("kbps", true) == true ||
+                    entity.quality?.equals("audio", true) == true ||
+                    (entity.videoUrl.isNullOrBlank() && !entity.audioUrl.isNullOrBlank())
+
             val extension = when {
                 isAudio -> "m4a" // Save as M4A so MediaStore parses AAC properly
                 file.extension.equals("webm", true) || entity.format?.contains("webm", true) == true -> "webm"
                 else -> "mp4"
             }
             val mimeType = when {
-                extension == "m4a" || extension == "mp3" -> "audio/mp4"
+                isAudio -> "audio/mp4"
                 extension == "webm" -> "video/webm"
                 else -> "video/mp4"
             }
@@ -348,20 +370,17 @@ class DownloadRepositoryImpl @Inject constructor(
 
             if (isAudio && entity.thumbnailUrl.isNotBlank()) {
                 try {
-                    val audio = AudioFileIO.read(file)
-                    val tag = audio.tagOrCreateAndSetDefault
-                    tag.setField(FieldKey.TITLE, entity.title)
-                    tag.setField(FieldKey.ARTIST, entity.uploaderName)
-                    
                     val imageUrl = URL(entity.thumbnailUrl)
                     val imageBytes = imageUrl.readBytes()
-                    val artwork = StandardArtwork.createArtworkFromFile(File(context.cacheDir, "thumb.jpg").apply {
-                        writeBytes(imageBytes)
-                    })
-                    tag.setField(artwork)
-                    audio.commit()
+                    com.realmanojpundir.youtubepro.utils.AudioMetadataTagger.embedAudioMetadata(
+                        context = context,
+                        audioFile = file,
+                        title = entity.title,
+                        artist = entity.uploaderName,
+                        rawImageBytes = imageBytes
+                    )
                 } catch (e: Exception) {
-                    PTLog.e("DownloadRepository", "Failed to add thumbnail to audio", e)
+                    PTLog.e("DownloadRepository", "Failed to add thumbnail and metadata tags to audio", e)
                 }
             }
 

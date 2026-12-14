@@ -652,6 +652,12 @@ class PlayerViewModel @Inject constructor(
             )
         } else emptyList()
 
+        val resolvedArtwork = com.realmanojpundir.youtubepro.utils.LocalArtworkResolver.getArtworkUriForFile(
+            context,
+            localFile,
+            downloadedVideo.thumbnailUrl
+        )
+
         val localBundle = StreamBundle(
             videoStreams = emptyList(), 
             audioStreams = emptyList(), 
@@ -662,7 +668,7 @@ class PlayerViewModel @Inject constructor(
             description = "Playing from local storage", 
             viewCount = 0, 
             uploadDate = null, 
-            thumbnailUrl = downloadedVideo.thumbnailUrl,
+            thumbnailUrl = resolvedArtwork,
             subtitles = localSubtitles
         )
         currentBundle = localBundle
@@ -681,7 +687,7 @@ class PlayerViewModel @Inject constructor(
                 file = localFile, 
                 title = downloadedVideo.title, 
                 uploader = downloadedVideo.uploaderName, 
-                thumbnail = downloadedVideo.thumbnailUrl,
+                thumbnail = resolvedArtwork,
                 bundle = localBundle
             )
             viewModelScope.launch { playbackManager.player.seekTo(getResumePosition(videoId)) }

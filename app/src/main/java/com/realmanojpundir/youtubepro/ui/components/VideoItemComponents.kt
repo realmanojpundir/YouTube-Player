@@ -79,12 +79,17 @@ fun ThumbnailImage(
         videoId.ifBlank { extractedId ?: "" }
     }
 
+    val isLocalFile = thumbnailUrl.startsWith("file:/", ignoreCase = true) ||
+            thumbnailUrl.startsWith("content:/", ignoreCase = true) ||
+            thumbnailUrl.startsWith("/")
+
     // Structured fallback chain based on requested quality
-    val sourceUrls = remember(videoId, thumbnailUrl, quality, effectiveId) {
-        if (effectiveId.isBlank()) {
+    val sourceUrls = remember(videoId, thumbnailUrl, quality, effectiveId, isLocalFile) {
+        if (isLocalFile || effectiveId.isBlank()) {
             listOf(thumbnailUrl)
         } else {
-            when (quality) {
+            val baseList = if (thumbnailUrl.isNotBlank()) listOf(thumbnailUrl) else emptyList()
+            baseList + when (quality) {
                 ThumbnailQuality.Ultra -> listOf(
                     VideoUtils.getMaxResThumbnail(effectiveId),
                     VideoUtils.getHq720ThumbnailUrl(effectiveId),

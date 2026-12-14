@@ -29,18 +29,31 @@ data class DownloadEntity(
     val subtitlePath: String? = null,
     val subtitleLanguage: String? = null
 ) {
-    fun toVideoItem() = VideoItem(
-        id = videoId,
-        title = title,
-        thumbnailUrl = thumbnailUrl,
-        uploaderName = uploaderName,
-        uploaderUrl = null,
-        viewCount = 0,
-        uploadDate = null,
-        rawUploadDate = null,
-        duration = 0,
-        isShort = false // Impossible to accurately detect here; trust repository original parse
-    )
+    fun toVideoItem(): VideoItem {
+        val file = java.io.File(filePath)
+        val localThumb = if (file.exists()) {
+            val companionJpg = java.io.File(file.parentFile, "${file.nameWithoutExtension}.jpg")
+            if (companionJpg.exists() && companionJpg.length() > 0L) {
+                "file://${companionJpg.absolutePath}"
+            } else {
+                thumbnailUrl
+            }
+        } else {
+            thumbnailUrl
+        }
+        return VideoItem(
+            id = videoId,
+            title = title,
+            thumbnailUrl = localThumb,
+            uploaderName = uploaderName,
+            uploaderUrl = null,
+            viewCount = 0,
+            uploadDate = null,
+            rawUploadDate = null,
+            duration = 0,
+            isShort = false
+        )
+    }
 }
 
 enum class DownloadStatus {

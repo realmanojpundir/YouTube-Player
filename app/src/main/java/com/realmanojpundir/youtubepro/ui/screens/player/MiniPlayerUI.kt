@@ -31,6 +31,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -111,6 +113,10 @@ fun MiniPlayerUI(
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
         )
     ) {
+        val artworkUri = remember(player.mediaMetadata) {
+            player.mediaMetadata.artworkUri
+        }
+
         Box(modifier = Modifier.fillMaxSize()) {
             // Live Video Stream
             VideoPlayerView(
@@ -118,6 +124,15 @@ fun MiniPlayerUI(
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
                 modifier = Modifier.fillMaxSize()
             )
+
+            if (artworkUri != null) {
+                AsyncImage(
+                    model = artworkUri,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
 
             // Minimal Controls Overlay
             Box(
