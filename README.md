@@ -16,7 +16,7 @@
 
 Download the APK file for app release:
 
-* 🚀 **[Download Latest Release APK (v1.4.9)](https://github.com/realmanojpundir/YouTube-Player/releases/tag/v1.5.0)**
+* 🚀 **[Download Latest Release APK (v1.5.0)](https://github.com/realmanojpundir/YouTube-Player/releases/tag/v1.5.0)**
 
 ---
 
