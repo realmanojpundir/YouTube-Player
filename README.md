@@ -16,17 +16,17 @@
 
 Download the APK file for app release:
 
-* 🚀 **[Download Latest Release APK (v1.5.0)](https://github.com/realmanojpundir/YouTube-Player/releases/tag/v1.5.0)**
+* 🚀 **[Download Latest Release APK (v1.4.9)](https://github.com/realmanojpundir/YouTube-Player/releases/tag/v1.4.9)**
 
 ---
 
-# 🚀 YouTube Pro v1.5.0 Release Notes
+# 🚀 YouTube Pro v1.4.9 Release Notes
 
 A fast, private, and feature-rich YouTube client for Android. No ads, no tracking, no data collection.
 
 ---
 
-### 🎧 What's New in v1.5.0
+### 🎧 What's New in v1.4.9
 
 #### 🤖 AI Content Detector
 * **Smart AI Detection:** High-precision detector identifying AI-generated videos, covers, music, and AI channels through smart parsing of metadata, titles, and tags.
@@ -37,7 +37,7 @@ A fast, private, and feature-rich YouTube client for Android. No ads, no trackin
 #### 🎥 Native Media Muxing
 * **Interleaved Muxing:** Native muxing of separate high-quality video and audio streams directly into single MP4/WEBM files with perfect sync.
 
-### 🎧 What's New in v1.4.9 (Pro DJ Studio Upgrade)
+### 🎧 What's New in v1.4.8 (Pro DJ Studio Upgrade)
 
 #### 🤖 AI Automix & Auto-Crossfade Mode
 * **Automatic Track Transition (`🤖 Automix ON/OFF`):** Smart DJ transition engine that automatically detects when a playing track is ending (~10s remaining) and executes a smooth, beat-matched 8-second S-curve crossfade transition to the other deck, automatically managing playback and queue progression.

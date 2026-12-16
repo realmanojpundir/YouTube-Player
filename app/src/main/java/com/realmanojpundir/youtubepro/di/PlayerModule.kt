@@ -129,8 +129,9 @@ object PlayerModule {
                 androidx.media3.common.AudioAttributes.Builder()
                     .setUsage(androidx.media3.common.C.USAGE_MEDIA)
                     .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .setSpatializationBehavior(androidx.media3.common.C.SPATIALIZATION_BEHAVIOR_AUTO)
                     .build(),
-                true
+                true // handleAudioFocus
             )
             .setDeviceVolumeControlEnabled(true)
             .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)

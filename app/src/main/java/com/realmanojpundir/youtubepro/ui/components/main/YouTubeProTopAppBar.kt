@@ -27,6 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.mediarouter.app.MediaRouteButton
+import com.google.android.gms.cast.framework.CastButtonFactory
 import androidx.navigation.NavHostController
 import com.realmanojpundir.youtubepro.MainViewModel
 import com.realmanojpundir.youtubepro.R
@@ -102,6 +105,18 @@ fun YouTubeProTopAppBar(
             }
         },
         actions = {
+            // Google Cast Button
+            AndroidView(
+                factory = { context ->
+                    MediaRouteButton(context).apply {
+                        CastButtonFactory.setUpMediaRouteButton(context, this)
+                    }
+                },
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .size(24.dp) // Adjusted to align with other Action icons
+            )
+
             if (currentRoute?.contains("Search") == false) {
                 IconButton(onClick = {
                     navController.navigate(Destination.Search()) {

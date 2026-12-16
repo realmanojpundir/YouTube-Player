@@ -101,7 +101,7 @@
 
     <!-- Final Audit Additions -->
     <string name="back_online">Back Online</string>
-    <string name="offline_dialog_text">You are currently offline. Checkout your downloads.</string>
+    <string name="offline_dialog_text">You are currently offline. Check out your downloads.</string>
     <string name="go_to_downloads">Go to Downloads</string>
     <string name="incognito_label">Incognito</string>
     <string name="smart_cleanup_title">Smart Cleanup</string>
@@ -156,7 +156,7 @@
     <string name="clear_learned_data_title">Clear learned data?</string>
     <string name="clear_learned_data_desc">This will wipe all learned user interests and reset the recommendation engine. This action cannot be undone.</string>
     <string name="settings_group_update">App-Update</string>
-    <string name="settings_auto_update">Auto Check for Github-Release</string>
+    <string name="settings_auto_update">Auto Check for GitHub Release</string>
     <string name="settings_auto_update_desc">Notify when a new version is available on GitHub</string>
     <string name="update_available">New Update Available: %s</string>
     <string name="download_from_github">Download from GitHub</string>

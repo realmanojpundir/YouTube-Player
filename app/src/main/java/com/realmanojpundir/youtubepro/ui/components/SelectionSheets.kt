@@ -237,7 +237,7 @@ fun DownloadSelectionSheet(
                 // Step 1: Choose format (Video vs Audio)
                 Spacer(modifier = Modifier.height(8.dp))
                 ListItem(
-                    headlineContent = { Text("Save as (Video)", fontWeight = FontWeight.SemiBold) },
+                    headlineContent = { Text("Save as Video", fontWeight = FontWeight.SemiBold) },
                     supportingContent = { Text("Download video with high quality video and audio") },
                     leadingContent = {
                         Icon(
@@ -249,8 +249,8 @@ fun DownloadSelectionSheet(
                     modifier = Modifier.clickable { selectedFormat = "mp4" }
                 )
                 ListItem(
-                    headlineContent = { Text("Save as (Audio)", fontWeight = FontWeight.SemiBold) },
-                    supportingContent = { Text("Extract audio only in 128kbps, 160kbps, 320kbps") },
+                    headlineContent = { Text("Save as Audio", fontWeight = FontWeight.SemiBold) },
+                    supportingContent = { Text("Extract audio only in 128 kbps, 160 kbps, 320 kbps") },
                     leadingContent = {
                         Icon(
                             imageVector = Icons.Default.AudioFile,
@@ -309,7 +309,7 @@ fun DownloadSelectionSheet(
                     items(actualAudioStreams) { stream ->
                         ListItem(
                             headlineContent = { Text(text = stream.quality.ifBlank { "320 kbps (High Quality)" }) },
-                            supportingContent = { Text(text = "MP3 Format • ${stream.format.uppercase()}") },
+                            supportingContent = { Text(text = "Audio Stream • ${stream.format.uppercase()}") },
                             trailingContent = {
                                 Icon(
                                     imageVector = Icons.Default.AudioFile,

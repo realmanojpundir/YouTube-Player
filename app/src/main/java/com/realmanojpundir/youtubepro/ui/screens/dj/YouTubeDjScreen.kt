@@ -96,7 +96,6 @@ fun YouTubeDjScreen(
     viewModel: YouTubeDjViewModel = hiltViewModel()
 ) {
     MaterialTheme(colorScheme = darkColorScheme()) {
-        val snackbarHostState = remember { SnackbarHostState() }
         var showTrackPickerSheet by remember { mutableStateOf(false) }
         var showExitConfirmationDialog by remember { mutableStateOf(false) }
         val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
@@ -163,18 +162,7 @@ fun YouTubeDjScreen(
             showExitConfirmationDialog = true
         }
 
-        val snackbarMessage by viewModel.snackbarMessage
-
-        LaunchedEffect(snackbarMessage) {
-            snackbarMessage?.let { msg ->
-                snackbarHostState.showSnackbar(msg)
-                viewModel.clearSnackbar()
-            }
-        }
-
-        Scaffold(
-            snackbarHost = { SnackbarHost(snackbarHostState) }
-        ) { innerPadding ->
+        Scaffold { innerPadding ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -444,7 +432,7 @@ fun YouTubeDjScreen(
                 },
                 text = {
                     Text(
-                        text = "Live DJ session chal raha hai. Kya aap DJ Studio se bahar jana chahte hain?",
+                        text = "A live DJ session is currently active. Are you sure you want to exit DJ Studio?",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 },
@@ -2102,7 +2090,7 @@ fun MainTrackPickerCard(
                         ) {
                             Icon(imageVector = Icons.Default.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
                             Text("Storage Permission Required", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                            Text("Device aur memory card se .mp3 aur .m4a gano ko scan karne ke liye permission chahiye.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                            Text("Storage permission is required to scan .mp3 and .m4a audio files from your device.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             Button(onClick = onRequestPermission, shape = RoundedCornerShape(12.dp)) {
                                 Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(8.dp))

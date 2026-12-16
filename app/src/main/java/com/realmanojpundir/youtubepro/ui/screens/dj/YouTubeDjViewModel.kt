@@ -1218,20 +1218,20 @@ class YouTubeDjViewModel @Inject constructor(
     fun setHotCueA(diskNumber: Int) {
         if (diskNumber == 1) {
             cueADisk1.value = currentPositionDisk1.longValue
-            snackbarMessage.value = "Disk 1: Hot Cue A set at ${formatTimeMs(currentPositionDisk1.longValue)}"
+            snackbarMessage.value = "Deck 1: Hot Cue A set at ${formatTimeMs(currentPositionDisk1.longValue)}"
         } else {
             cueADisk2.value = currentPositionDisk2.longValue
-            snackbarMessage.value = "Disk 2: Hot Cue A set at ${formatTimeMs(currentPositionDisk2.longValue)}"
+            snackbarMessage.value = "Deck 2: Hot Cue A set at ${formatTimeMs(currentPositionDisk2.longValue)}"
         }
     }
 
     fun setHotCueB(diskNumber: Int) {
         if (diskNumber == 1) {
             cueBDisk1.value = currentPositionDisk1.longValue
-            snackbarMessage.value = "Disk 1: Hot Cue B set at ${formatTimeMs(currentPositionDisk1.longValue)}"
+            snackbarMessage.value = "Deck 1: Hot Cue B set at ${formatTimeMs(currentPositionDisk1.longValue)}"
         } else {
             cueBDisk2.value = currentPositionDisk2.longValue
-            snackbarMessage.value = "Disk 2: Hot Cue B set at ${formatTimeMs(currentPositionDisk2.longValue)}"
+            snackbarMessage.value = "Deck 2: Hot Cue B set at ${formatTimeMs(currentPositionDisk2.longValue)}"
         }
     }
 
@@ -1353,22 +1353,22 @@ class YouTubeDjViewModel @Inject constructor(
     fun toggleBeatLoopDisk1(beats: Int) {
         if (activeLoopDisk1.value == beats) {
             activeLoopDisk1.value = null
-            snackbarMessage.value = "Disk 1: Beat Loop OFF"
+            snackbarMessage.value = "Deck 1: Beat Loop OFF"
         } else {
             activeLoopDisk1.value = beats
             loopStartMsDisk1.longValue = currentPositionDisk1.longValue
-            snackbarMessage.value = "Disk 1: $beats-Beat Loop ON"
+            snackbarMessage.value = "Deck 1: $beats-Beat Loop ON"
         }
     }
 
     fun toggleBeatLoopDisk2(beats: Int) {
         if (activeLoopDisk2.value == beats) {
             activeLoopDisk2.value = null
-            snackbarMessage.value = "Disk 2: Beat Loop OFF"
+            snackbarMessage.value = "Deck 2: Beat Loop OFF"
         } else {
             activeLoopDisk2.value = beats
             loopStartMsDisk2.longValue = currentPositionDisk2.longValue
-            snackbarMessage.value = "Disk 2: $beats-Beat Loop ON"
+            snackbarMessage.value = "Deck 2: $beats-Beat Loop ON"
         }
     }
 
@@ -1825,7 +1825,7 @@ class YouTubeDjViewModel @Inject constructor(
         if (disk1Queue.size == 1) {
             loadAndPlayDisk1(0)
         } else {
-            snackbarMessage.value = "Added to Disk 1 Queue: ${video.title}"
+            snackbarMessage.value = "Added to Deck 1 Queue: ${video.title}"
         }
         return true
     }
@@ -1838,7 +1838,7 @@ class YouTubeDjViewModel @Inject constructor(
         if (disk2Queue.size == 1) {
             loadAndPlayDisk2(0)
         } else {
-            snackbarMessage.value = "Added to Disk 2 Queue: ${video.title}"
+            snackbarMessage.value = "Added to Deck 2 Queue: ${video.title}"
         }
         return true
     }
@@ -1847,7 +1847,7 @@ class YouTubeDjViewModel @Inject constructor(
         val existingIndex = disk1Queue.indexOfFirst { it.id == video.id }
         if (existingIndex != -1) {
             removeFromDisk1(existingIndex)
-            snackbarMessage.value = "Removed from Disk 1: ${video.title}"
+            snackbarMessage.value = "Removed from Deck 1: ${video.title}"
         } else {
             addToDisk1(video)
         }
@@ -1857,7 +1857,7 @@ class YouTubeDjViewModel @Inject constructor(
         val existingIndex = disk2Queue.indexOfFirst { it.id == video.id }
         if (existingIndex != -1) {
             removeFromDisk2(existingIndex)
-            snackbarMessage.value = "Removed from Disk 2: ${video.title}"
+            snackbarMessage.value = "Removed from Deck 2: ${video.title}"
         } else {
             addToDisk2(video)
         }

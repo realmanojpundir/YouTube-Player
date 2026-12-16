@@ -15,8 +15,8 @@ android {
         minSdk = 24
         targetSdk = 36
 
-        versionCode = 9
-        versionName = "1.4.9"
+        versionCode = 10
+        versionName = "1.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -98,6 +98,8 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.media3.session)
     implementation(libs.media3.datasource.okhttp)
+    implementation("androidx.media3:media3-cast:1.3.1")
+    implementation("com.google.android.gms:play-services-cast-framework:21.4.0")
 
     // Coil
     implementation(libs.coil.compose)

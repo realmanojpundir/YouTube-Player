@@ -18,7 +18,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.SessionError
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -40,7 +43,7 @@ import javax.inject.Inject
 
 @OptIn(UnstableApi::class)
 @AndroidEntryPoint
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
 
     @Inject lateinit var player: ExoPlayer
     @Inject lateinit var preferencesManager: PreferencesManager
@@ -48,7 +51,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var playbackManager: com.realmanojpundir.youtubepro.ui.screens.player.PlaybackManager
     @Inject lateinit var audioEffectManager: com.realmanojpundir.youtubepro.utils.AudioEffectManager
     
-    private var mediaSession: MediaSession? = null
+    private var mediaLibrarySession: MediaLibrarySession? = null
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
 
@@ -123,9 +126,8 @@ class PlaybackService : MediaSessionService() {
             }
         }
 
-        mediaSession = MediaSession.Builder(this, forwardingPlayer)
+        mediaLibrarySession = MediaLibrarySession.Builder(this, forwardingPlayer, MediaLibrarySessionCallback())
             .setSessionActivity(pendingIntent!!)
-            .setCallback(MediaSessionCallback())
             .build()
             
         // Observe background play setting
@@ -141,19 +143,56 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    private inner class MediaSessionCallback : MediaSession.Callback {
+    private inner class MediaLibrarySessionCallback : MediaLibrarySession.Callback {
         override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
             super.onPostConnect(session, controller)
             PTLog.d("PlaybackService", "Controller connected: ${controller.packageName}")
         }
+        
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<androidx.media3.common.MediaItem>> {
+            val rootItem = androidx.media3.common.MediaItem.Builder()
+                .setMediaId("root")
+                .setMediaMetadata(
+                    androidx.media3.common.MediaMetadata.Builder()
+                        .setIsPlayable(false)
+                        .setIsBrowsable(true)
+                        .setMediaType(androidx.media3.common.MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+                        .build()
+                ).build()
+            return Futures.immediateFuture(LibraryResult.ofItem(rootItem, params))
+        }
+        
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<com.google.common.collect.ImmutableList<androidx.media3.common.MediaItem>>> {
+            // Android Auto will request this to populate the lists. Returning empty list for now.
+            return Futures.immediateFuture(LibraryResult.ofItemList(com.google.common.collect.ImmutableList.of(), params))
+        }
+        
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String
+        ): ListenableFuture<LibraryResult<androidx.media3.common.MediaItem>> {
+            return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
+        }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
-        return mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
+        return mediaLibrarySession
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val player = mediaSession?.player
+        val player = mediaLibrarySession?.player
         // Only stop service if the activity is removed AND nothing is actually playing
         if (player == null || (!player.isPlaying && player.playbackState != androidx.media3.common.Player.STATE_BUFFERING)) {
             stopSelf()
@@ -163,10 +202,10 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         playbackManager.release()
         serviceJob.cancel()
-        mediaSession?.run {
+        mediaLibrarySession?.run {
             release()
         }
-        mediaSession = null
+        mediaLibrarySession = null
         super.onDestroy()
     }
 

@@ -223,12 +223,12 @@ private fun LibraryDashboard(
                             var name by remember { mutableStateOf("") }
                             AlertDialog(
                                 onDismissRequest = { showCreateDialog = false },
-                                title = { Text("Create New Playlist") },
+                                title = { Text(stringResource(R.string.create_new_playlist)) },
                                 text = {
                                     TextField(
                                         value = name,
                                         onValueChange = { name = it },
-                                        placeholder = { Text("Playlist name") },
+                                        placeholder = { Text(stringResource(R.string.playlist_name)) },
                                         singleLine = true
                                     )
                                 },
@@ -238,10 +238,10 @@ private fun LibraryDashboard(
                                             if (name.isNotBlank()) onCreateLocalPlaylist(name)
                                             showCreateDialog = false
                                         }
-                                    ) { Text("Create") }
+                                    ) { Text(stringResource(R.string.create)) }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") }
+                                    TextButton(onClick = { showCreateDialog = false }) { Text(stringResource(R.string.cancel)) }
                                 }
                             )
                         }
