@@ -247,6 +247,9 @@ fun NavGraph(
             )
         }
         composable<Destination.YouTubeDj> {
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                playerViewModel.stopPlayback()
+            }
             YouTubeDjScreen(
                 onBackClick = { navController.popBackStack() }
             )

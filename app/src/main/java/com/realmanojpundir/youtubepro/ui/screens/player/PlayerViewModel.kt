@@ -1566,6 +1566,7 @@ class PlayerViewModel @Inject constructor(
         retryJob?.cancel()
         preloadingJob?.cancel()
         playbackManager.stop()
+        miniPlayerManager.close()
         currentVideoId = null
         currentBundle = null
         isStalledDueToNetwork = false

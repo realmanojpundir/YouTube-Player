@@ -126,7 +126,7 @@ fun PersistentProgressBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(bottom = 16.dp)
+            .padding(bottom = 4.dp)
     ) {
         val badgeText = scrubPreviewLabel ?: if (isInteractive && !currentChapterTitle.isNullOrBlank()) "• $currentChapterTitle" else null
         if (!badgeText.isNullOrBlank()) {

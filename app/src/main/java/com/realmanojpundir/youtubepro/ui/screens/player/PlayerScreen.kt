@@ -1798,19 +1798,19 @@ private fun PlayerControlsOverlay(
             }
         }
 
-        // Modern Bottom Bar Section (Timestamps only, Seekbar moved to border)
+        // Modern Bottom Bar Section (Timestamps on left, Fullscreen Button on bottom right like YouTube)
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .displayCutoutPadding()
-                .padding(bottom = 60.dp)
+                .padding(bottom = 30.dp)
         ) {
-            // Time Display / Live Badge & Fullscreen Button on bottom right
+            // Time Display / Live Badge on bottom left & Fullscreen Button on bottom right
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1838,21 +1838,43 @@ private fun PlayerControlsOverlay(
                         )
                     }
                 } else {
-                    Text(
-                        text = VideoUtils.formatDuration(currentPosition() / 1000),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 4f)
-                        ),
-                        color = Color.White
-                    )
-                    Text(
-                        text = VideoUtils.formatDuration(duration() / 1000),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 4f)
-                        ),
-                        color = Color.White.copy(alpha = 0.8f)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = VideoUtils.formatDuration(currentPosition() / 1000),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 4f)
+                            ),
+                            color = Color.White
+                        )
+                        Text(
+                            text = " / ",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 4f)
+                            ),
+                            color = Color.White.copy(alpha = 0.6f)
+                        )
+                        Text(
+                            text = VideoUtils.formatDuration(duration() / 1000),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 4f)
+                            ),
+                            color = Color.White.copy(alpha = 0.8f)
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = onToggleFullscreen,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isLandscape) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                        contentDescription = "Fullscreen",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -1909,18 +1931,6 @@ private fun PlayerControlsOverlay(
                 border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.2f))
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onToggleFullscreen,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isLandscape) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
-                            contentDescription = "Fullscreen",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
                     if (hasSubtitles) {
                         IconButton(
                             onClick = onToggleSubtitles,
