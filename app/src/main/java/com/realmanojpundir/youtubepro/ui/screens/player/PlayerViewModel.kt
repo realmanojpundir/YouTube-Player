@@ -99,7 +99,7 @@ class PlayerViewModel @Inject constructor(
     private val _isAutoplayEnabled = MutableStateFlow(true)
     val isAutoplayEnabled: StateFlow<Boolean> = _isAutoplayEnabled.asStateFlow()
 
-    private val _repeatMode = MutableStateFlow(RepeatMode.OFF)
+    private val _repeatMode = MutableStateFlow(RepeatMode.PLAY_NEXT)
     val repeatMode: StateFlow<RepeatMode> = _repeatMode.asStateFlow()
 
     val sleepTimerRemainingTime: StateFlow<Int?> = sleepTimerManager.remainingTime
@@ -376,7 +376,7 @@ class PlayerViewModel @Inject constructor(
         }
         viewModelScope.launch {
             preferencesManager.repeatMode.collect { savedMode ->
-                val mode = try { RepeatMode.valueOf(savedMode) } catch (e: Exception) { RepeatMode.OFF }
+                val mode = try { RepeatMode.valueOf(savedMode) } catch (e: Exception) { RepeatMode.PLAY_NEXT }
                 _repeatMode.value = mode
                 playbackManager.player.repeatMode = if (mode == RepeatMode.REPEAT_ONE) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             }
