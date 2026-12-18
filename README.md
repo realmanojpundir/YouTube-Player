@@ -14,7 +14,7 @@
 
 **No Ads · No Tracking · No Data Collection · No Google Account Required**
 
-[📥 Download Latest APK (v1.5.1)](https://github.com/realmanojpundir/YouTube-Player/releases/tag/v1.5.1) • [✨ Features](#-key-features) • [🎧 Pro DJ Studio](#-pro-dj-studio) • [🛠️ Tech Stack](#%EF%B8%8F-technology-stack) • [📜 License](#-license)
+[📥 Download Latest APK (v1.5.2)](https://github.com/realmanojpundir/YouTube-Player/releases/tag/v1.5.2) • [✨ Features](#-key-features) • [🎧 Pro DJ Studio](#-pro-dj-studio) • [🛠️ Tech Stack](#%EF%B8%8F-technology-stack) • [📜 License](#-license)
 
 </div>
 
@@ -42,7 +42,7 @@
 
 ---
 
-### 🎧 Pro DJ Studio (v1.5.0 + Upgrade)
+### 🎧 Pro DJ Studio (v1.5.1 + Upgrade)
 Turn YouTube into a full-fledged DJ performance deck!
 * **Dual Virtual Turntables (Deck 1 & Deck 2):** Simultaneous playback control, real-time vinyl rotation animations, BPM counter, pitch bend, and cue controls.
 * **🤖 AI Automix & Auto-Crossfade Engine:**
