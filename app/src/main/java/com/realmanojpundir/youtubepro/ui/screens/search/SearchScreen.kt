@@ -388,8 +388,9 @@ private fun SearchContent(
                                 }
                             }
                             is SearchUiState.Loading -> {
-                                val configuration = LocalConfiguration.current
-                                val screenWidth = configuration.screenWidthDp
+                                val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
+                                val density = androidx.compose.ui.platform.LocalDensity.current
+                                val screenWidth = with(density) { windowInfo.containerSize.width.toDp().value.toInt() }
                                 val gridColumns = Constants.calculateGridColumns(screenWidth)
                                 Box(
                                     modifier = Modifier.fillMaxSize().padding(top = topPadding)
@@ -410,8 +411,9 @@ private fun SearchContent(
                                         onActionClick = { onQueryChange("") }
                                     )
                                 } else {
-                                    val configuration = LocalConfiguration.current
-                                    val screenWidth = configuration.screenWidthDp
+                                    val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
+                                    val density = androidx.compose.ui.platform.LocalDensity.current
+                                    val screenWidth = with(density) { windowInfo.containerSize.width.toDp().value.toInt() }
                                     val gridColumns = Constants.calculateGridColumns(screenWidth)
                                     val finalColumns = if (isGridView) gridColumns else 1
 

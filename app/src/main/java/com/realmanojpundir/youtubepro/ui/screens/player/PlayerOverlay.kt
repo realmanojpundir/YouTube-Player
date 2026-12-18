@@ -80,12 +80,12 @@ fun PlayerOverlay(
         }
     }
 
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
+    val isLandscape = windowInfo.containerSize.width > windowInfo.containerSize.height
     val density = LocalDensity.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val screenHeight = with(density) { configuration.screenHeightDp.dp.toPx() }
-    val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
+    val screenHeight = windowInfo.containerSize.height.toFloat()
+    val screenWidth = windowInfo.containerSize.width.toFloat()
 
     // Dynamic calculation for mini-player position
     val navBarHeight = WindowInsets.navigationBars.asPaddingValues(density).calculateBottomPadding()

@@ -2421,8 +2421,8 @@ fun DeckQueueCard(
         label = "BlinkAlpha"
     )
 
-    var lastTapTime by remember { mutableStateOf(0L) }
-    var tapCount by remember { mutableStateOf(0) }
+    var lastTapTime by remember { mutableLongStateOf(0L) }
+    var tapCount by remember { mutableIntStateOf(0) }
 
     Card(
         modifier = modifier,

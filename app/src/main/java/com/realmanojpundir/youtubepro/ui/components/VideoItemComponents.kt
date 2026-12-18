@@ -399,8 +399,9 @@ fun VideoList(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(bottom = 100.dp)
 ) {
-    val configuration = LocalConfiguration.current
-    val screenWidth = configuration.screenWidthDp
+    val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val screenWidth = with(density) { windowInfo.containerSize.width.toDp().value.toInt() }
     val columns = Constants.calculateGridColumns(screenWidth)
 
     if (columns > 1) {

@@ -1730,7 +1730,6 @@ class PlayerViewModel @Inject constructor(
         preloadingJob?.cancel()
         _replies.value = emptyList()
         _activeReplyParent.value = null
-        super.onCleared()
     }
 }
 

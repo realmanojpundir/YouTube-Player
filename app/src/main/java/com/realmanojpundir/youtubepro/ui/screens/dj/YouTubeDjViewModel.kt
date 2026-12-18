@@ -2536,7 +2536,6 @@ class YouTubeDjViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        super.onCleared()
         pan8dJob?.cancel()
         flangerJob?.cancel()
         try { visualizerDisk1?.release() } catch (_: Exception) {}

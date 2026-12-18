@@ -1,41 +1,44 @@
 [versions]
 agp = "9.5.3"
-appcompat = "1.7.0"
-coreKtx = "1.19.0"
+appcompat = "1.8.0"
+coreKtx = "1.20.0"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
-lifecycleRuntimeKtx = "2.11.0"
+lifecycleRuntimeKtx = "2.11.1"
 activityCompose = "1.13.0"
-kotlin = "2.0.21"
-composeBom = "2026.02.01"
-hilt = "2.60"
-room = "2.8.4"
-media3 = "1.10.1"
-coil = "3.5.0"
-datastore = "1.2.1"
-navigation = "2.9.8"
-work = "2.11.2"
+kotlin = "2.5.0"
+composeBom = "2026.12.00"
+hilt = "2.61"
+media3Cast = "1.11.1"
+playServicesCastFramework = "23.0.0"
+room = "2.8.5"
+media3 = "1.11.1"
+coil = "3.7.0"
+datastore = "1.3.0"
+navigation = "2.10.2"
+work = "2.12.0"
 newpipeExtractor = "v0.26.5"
-ksp = "2.0.21-1.0.25"
-ktor = "3.0.1"
+ksp = "2.3.15"
+ktor = "3.6.3"
 leakcanary = "2.14"
-kotlinxSerialization = "1.7.3"
+kotlinxSerialization = "1.13.0"
 desugar_jdk_libs = "2.1.5"
-hiltNavigationCompose = "1.3.0"
-hiltWork = "1.3.0"
-okhttp = "5.4.0"
+hiltNavigationCompose = "1.4.0"
+hiltWork = "1.4.0"
+okhttp = "5.5.1"
 jaudiotagger = "3.0.1"
-errorProneAnnotations = "2.36.0"
-gson = "2.12.1"
-mockk = "1.13.17"
-splashscreen = "1.0.1"
+errorProneAnnotations = "2.54.0"
+gson = "2.15.0"
+mockk = "1.14.13"
+splashscreen = "1.2.0"
 material = "1.14.0"
-leakcanaryVersion = "1.0.0"
+leakcanaryVersion = "1.1.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+androidx-media3-cast = { module = "androidx.media3:media3-cast", version.ref = "media3Cast" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
@@ -58,6 +61,7 @@ hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", v
 hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "hiltWork" }
 hilt-androidx-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hiltWork" }
+play-services-cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "playServicesCastFramework" }
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
